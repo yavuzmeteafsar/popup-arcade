@@ -1,0 +1,20 @@
+import ArcadeKit
+
+struct CatalogEntry: Identifiable {
+    let info: GameInfo
+    let make: (ScoreSink) -> ArcadeGame
+
+    var id: String { info.id }
+}
+
+enum Catalog {
+    static let games: [CatalogEntry] = [
+        CatalogEntry(info: Hopproo.info) { Hopproo(scores: $0) },
+        CatalogEntry(info: Polyfall.info) { Polyfall(scores: $0) },
+        CatalogEntry(info: Flagfield.info) { Flagfield(scores: $0) },
+    ]
+
+    static func entry(_ id: String) -> CatalogEntry? {
+        games.first { $0.id == id }
+    }
+}

@@ -1,0 +1,6 @@
+*.xcodeproj/
+PopupArcade/Info.plist
+.build/
+.swiftpm/
+xcuserdata/
+DerivedData/
