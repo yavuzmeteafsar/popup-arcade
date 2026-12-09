@@ -6,16 +6,11 @@ Native SwiftUI port of the Popup Arcade games. Work in progress.
 
 - Xcode 26 or later (App Store uploads need the iOS 26 SDK)
 - iOS 17 or later on the device
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen) to create the Xcode project
 
 ## Build
 
 ```
-brew install xcodegen
-node tools/build-ios-assets.mjs
-cd ios
-xcodegen
-open PopupArcade.xcodeproj
+open ios/PopupArcade.xcodeproj
 ```
 
 Pick your team under Signing & Capabilities, then run on a device or simulator.
@@ -29,7 +24,8 @@ swift test --package-path ios/ArcadeKit
 ## Structure
 
 ```
-ios/project.yml                 XcodeGen project (bundle id, Info.plist, iPhone only, portrait)
+ios/PopupArcade.xcodeproj       Xcode project (bundle id, iPhone only, portrait); app sources are a synchronized folder
+ios/Config/Info.plist           Info.plist keys Xcode cannot generate
 ios/ArcadeKit/                  Swift package with no UI code
   Core/PixelGrid.swift          pixel grids and the pixel font
   Core/PixelCanvas.swift        draw list that every game renders into
