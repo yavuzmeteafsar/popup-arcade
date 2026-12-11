@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.0-111111">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-111111">
   <img alt="Manifest V3" src="https://img.shields.io/badge/manifest-v3-111111">
   <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-111111">
 </p>
@@ -42,8 +42,23 @@ Reveal the field without hitting a mine. Easy (9×9) and Hard (16×16) modes, sa
 
 <img src="docs/screenshots/flagfield.png" alt="Flagfield" width="640">
 
+### Noughtline
+Noughts and crosses against a minimax CPU on Easy, Normal or Hard, or with a friend on the same screen. Build a win streak and keep it alive, since one CPU win ends it.
+
+<img src="docs/screenshots/noughtline.png" alt="Noughtline" width="640">
+
+### Laneweave
+Weave through four lanes of traffic as the road speeds up. Every wave leaves a gap, find it in time.
+
+<img src="docs/screenshots/laneweave.png" alt="Laneweave" width="640">
+
+### Pingpix
+A paddle duel against a CPU that gets faster every time you score. Return the ball for points and win rallies for more, with three lives.
+
+<img src="docs/screenshots/pingpix.png" alt="Pingpix" width="640">
+
 ### Coming soon
-Pingpix, Snake and Highway.
+Snake.
 
 ## Controls
 
@@ -52,6 +67,9 @@ Pingpix, Snake and Highway.
 | Hopproo | Space / ↑ hop, ↓ crouch (fast fall in the air) | Distance |
 | Polyfall | ← → move, ↑ / X rotate, Z rotate back, ↓ soft drop, Space hard drop, C hold, P pause | Points |
 | Flagfield | Click reveal, right-click / Shift+click flag, click a number to chord, R restart | Best time per difficulty |
+| Noughtline | Click or 1–9 place, arrows + Space, R restart streak | Streak points per difficulty |
+| Laneweave | ↑ / ↓ or W / S change lane, click above or below the car | Distance |
+| Pingpix | Mouse or ↑ / ↓ / W / S move, Space start | Points |
 
 ## Features
 
@@ -123,6 +141,6 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-The source code is licensed under the [GNU General Public License v3.0](LICENSE).
+The source code is licensed under the [GNU General Public License v3.0](LICENSE). Third-party code and its licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 The name "Popup Arcade", the game names and the Popup Arcade logo are not covered by this license. Forks and derivative works must use their own name and logo.

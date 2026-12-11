@@ -4,7 +4,7 @@ import { palette, drawMessage } from '../core/canvas-ui.js';
 const WIDTH = 600;
 const HEIGHT = 320;
 const TOP = 34;
-const BOTTOM = HEIGHT - 6;
+const BOTTOM = HEIGHT;
 const PADDLE_W = 8;
 const PADDLE_H = 56;
 const PLAYER_X = 24;
@@ -171,7 +171,6 @@ function createPingpix({ canvas, ctx }, api) {
   function drawCourt() {
     ctx.fillStyle = colors.ink;
     ctx.fillRect(0, TOP - 4, WIDTH, 2);
-    ctx.fillRect(0, BOTTOM + 2, WIDTH, 2);
     ctx.fillStyle = colors.soft;
     for (let y = TOP + 4; y < BOTTOM; y += 16) ctx.fillRect(WIDTH / 2 - 1, y, 2, 8);
   }
