@@ -167,6 +167,40 @@ final class HopprooTests: XCTestCase {
         XCTAssertGreaterThan(game.distance, 0)
     }
 
+    func testTapLeftDucksForAFixedTime() {
+        let game = Hopproo(scores: MemoryScores(info: Hopproo.info), rng: GameRandom(seed: 11))
+        game.handle(.down(PixelPoint(300, 100)), now: 0)
+        game.tick(dt: 1.0 / 60, now: 0.01)
+        game.handle(.down(PixelPoint(40, 100)), now: 0.02)
+        game.handle(.up(PixelPoint(40, 100)), now: 0.05)
+        game.tick(dt: 1.0 / 60, now: 0.3)
+        XCTAssertTrue(game.isDucking)
+        game.tick(dt: 1.0 / 60, now: 0.7)
+        XCTAssertFalse(game.isDucking)
+    }
+
+    func testHoldLeftKeepsDucking() {
+        let game = Hopproo(scores: MemoryScores(info: Hopproo.info), rng: GameRandom(seed: 11))
+        game.handle(.down(PixelPoint(300, 100)), now: 0)
+        game.handle(.down(PixelPoint(40, 100)), now: 0.02)
+        game.tick(dt: 1.0 / 60, now: 1.5)
+        XCTAssertTrue(game.isDucking)
+        game.handle(.up(PixelPoint(40, 100)), now: 1.6)
+        game.tick(dt: 1.0 / 60, now: 1.62)
+        XCTAssertFalse(game.isDucking)
+    }
+
+    func testTapRightWhileDuckingHops() {
+        let game = Hopproo(scores: MemoryScores(info: Hopproo.info), rng: GameRandom(seed: 11))
+        game.handle(.down(PixelPoint(300, 100)), now: 0)
+        game.handle(.down(PixelPoint(40, 100)), now: 0.02)
+        game.handle(.up(PixelPoint(40, 100)), now: 0.05)
+        game.handle(.down(PixelPoint(300, 100)), now: 0.1)
+        game.tick(dt: 1.0 / 60, now: 0.12)
+        XCTAssertFalse(game.onGround)
+        XCTAssertFalse(game.isDucking)
+    }
+
     func testEventuallyCrashesWithoutInput() {
         let game = Hopproo(scores: MemoryScores(info: Hopproo.info), rng: GameRandom(seed: 2))
         game.handle(.down(PixelPoint(300, 100)), now: 0)

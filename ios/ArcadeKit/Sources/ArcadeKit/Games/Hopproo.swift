@@ -5,7 +5,7 @@ public final class Hopproo: ArcadeGame {
         id: "hopproo",
         name: "Hopproo",
         icon: "hopproo",
-        controls: "Tap right side to hop · Hold left side to crouch"
+        controls: "Tap or hold left to duck · Tap right to hop"
     )
 
     public let width: Double = 360
@@ -58,6 +58,7 @@ public final class Hopproo: ArcadeGame {
     static let restartDelay: Double = 0.35
     static let hitboxPadding: Double = 5
     static let spawnGap: Double = 80
+    static let duckTime: Double = 0.6
 
     static let playerX: Double = 36
     static let playerW: Double = 40
@@ -157,8 +158,10 @@ public final class Hopproo: ArcadeGame {
 
     private(set) var phase: Phase = .ready
     private var overAt: Double = 0
-    private var holdingDuck = false
-    private var duckTouch = false
+    private var duckHeld = false
+    private var duckUntil: Double = 0
+    private var duckOnLand = false
+    private var clock: Double = 0
     private var lift: Double = 0
     private var vy: Double = 0
     private(set) var obstacles: [Obstacle] = []
@@ -177,6 +180,7 @@ public final class Hopproo: ArcadeGame {
     }
 
     private func reset() {
+        clearDuck()
         lift = 0
         vy = 0
         obstacles = []
@@ -194,7 +198,22 @@ public final class Hopproo: ArcadeGame {
 
     var onGround: Bool { lift == 0 }
 
-    var isDucking: Bool { holdingDuck && onGround }
+    var duckActive: Bool { duckHeld || clock < duckUntil }
+
+    var isDucking: Bool { duckActive && onGround }
+
+    private func clearDuck() {
+        duckHeld = false
+        duckUntil = 0
+        duckOnLand = false
+    }
+
+    private func startDuck(now: Double) {
+        clock = now
+        duckHeld = true
+        duckUntil = now + Self.duckTime
+        if !onGround { duckOnLand = true }
+    }
 
     func playerRect() -> (x: Double, y: Double, w: Double, h: Double) {
         let w = isDucking ? Self.duckW : Self.playerW
@@ -204,6 +223,7 @@ public final class Hopproo: ArcadeGame {
 
     private func jump() {
         guard onGround else { return }
+        clearDuck()
         vy = Self.jumpVelocity
         feedback.send(.tap)
     }
@@ -232,16 +252,22 @@ public final class Hopproo: ArcadeGame {
     public func tick(dt: Double, now: Double) {
         guard phase == .running else { return }
         let dt = min(dt, 0.05)
+        clock = now
         speed = min(Self.maxSpeed, speed + Self.acceleration * dt)
         let dx = speed * dt
         distance += dx
 
-        let gravity = holdingDuck && !onGround ? Self.gravity * Self.fastFall : Self.gravity
+        let wasAirborne = !onGround
+        let gravity = duckActive && !onGround ? Self.gravity * Self.fastFall : Self.gravity
         lift += vy * dt
         vy -= gravity * dt
         if lift <= 0 {
             lift = 0
             vy = 0
+            if wasAirborne && duckOnLand {
+                duckOnLand = false
+                duckUntil = max(duckUntil, now + Self.duckTime)
+            }
         }
 
         nextSpawn -= dx
@@ -308,26 +334,21 @@ public final class Hopproo: ArcadeGame {
         switch event {
         case .down(let point):
             if phase == .running && point.x < width / 2 {
-                duckTouch = true
-                holdingDuck = true
+                startDuck(now: now)
             } else {
                 primaryAction(now: now)
             }
         case .moved:
             break
         case .up, .cancelled:
-            if duckTouch {
-                duckTouch = false
-                holdingDuck = false
-            }
+            duckHeld = false
         case .button:
             break
         }
     }
 
     public func suspend(now: Double) {
-        holdingDuck = false
-        duckTouch = false
+        clearDuck()
         if phase == .running { phase = .paused }
         scores.flush()
     }
