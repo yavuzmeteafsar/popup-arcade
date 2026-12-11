@@ -8,7 +8,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const swiftOut = join(root, 'ios', 'ArcadeKit', 'Sources', 'ArcadeKit', 'Generated');
 const iconOut = join(root, 'ios', 'PopupArcade', 'Assets.xcassets', 'AppIcon.appiconset');
 
-const FONT_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -!:.';
+const FONT_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -+!:.';
 
 const swiftString = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 const swiftGrid = (grid, indent) =>
