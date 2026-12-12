@@ -25,10 +25,9 @@ struct MenuView: View {
                             }
                             .buttonStyle(CardButtonStyle())
                         }
-                        ForEach(Catalog.upcoming) { entry in
-                            UpcomingCard(entry: entry)
-                        }
                     }
+                    PixelText("More games coming", scale: 2)
+                        .foregroundStyle(palette.soft)
                     Button {
                         showingAbout = true
                     } label: {
@@ -74,28 +73,6 @@ private struct GameCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(info.name), \(best)")
         .accessibilityAddTraits(.isButton)
-    }
-}
-
-private struct UpcomingCard: View {
-    let entry: UpcomingEntry
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let palette = Palette.current(scheme)
-        VStack(spacing: 10) {
-            PixelIcon(name: entry.icon, scale: 3)
-            PixelText(entry.name, scale: 2)
-            Text("Coming soon")
-                .font(.caption.monospaced())
-        }
-        .foregroundStyle(palette.ink.opacity(0.4))
-        .frame(maxWidth: .infinity, minHeight: 150)
-        .padding(.vertical, 12)
-        .padding(.horizontal, 8)
-        .overlay(Rectangle().strokeBorder(palette.ink.opacity(0.4), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(entry.name), coming soon")
     }
 }
 

@@ -7,12 +7,6 @@ struct CatalogEntry: Identifiable {
     var id: String { info.id }
 }
 
-struct UpcomingEntry: Identifiable {
-    let id: String
-    let name: String
-    let icon: String
-}
-
 enum Catalog {
     static let games: [CatalogEntry] = [
         CatalogEntry(info: Hopproo.info) { Hopproo(scores: $0) },
@@ -21,10 +15,6 @@ enum Catalog {
         CatalogEntry(info: Noughtline.info) { Noughtline(scores: $0) },
         CatalogEntry(info: Laneweave.info) { Laneweave(scores: $0) },
         CatalogEntry(info: Pingpix.info) { Pingpix(scores: $0) },
-    ]
-
-    static let upcoming: [UpcomingEntry] = [
-        UpcomingEntry(id: "snake", name: "Snake", icon: "snake"),
     ]
 
     static func entry(_ id: String) -> CatalogEntry? {
