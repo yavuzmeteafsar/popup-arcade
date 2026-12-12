@@ -245,12 +245,12 @@ public final class Pingpix: ArcadeGame {
 
     private func drawCourt(_ c: inout PixelCanvas) {
         c.ink = .ink
-        c.fillRect(0, Self.top - 4, width, 2)
         c.fillRect(0, Self.top - 4, 2, Self.bottom - Self.top + 4)
         c.fillRect(width - 2, Self.top - 4, 2, Self.bottom - Self.top + 4)
         c.ink = .soft
         var gx: Double = 2
         while gx < width - 2 {
+            c.fillRect(gx, Self.top - 4, 6, 2)
             c.fillRect(gx, Self.bottom - 2, 6, 2)
             gx += 12
         }
