@@ -34,9 +34,9 @@ public final class Pingpix: ArcadeGame {
     static let cpuY: Double = top + 16
     static let ballSize: Double = 8
     static let pointerSpeed: Double = 1100
-    static let ballStart: Double = 210
-    static let ballStep: Double = 14
-    static let ballMax: Double = 525
+    static let ballStart: Double = 252
+    static let ballStep: Double = 17
+    static let ballMax: Double = 630
     static let maxBounce: Double = 60 * Double.pi / 180
     static let serveDelay: Double = 0.8
     static let restartDelay: Double = 0.35
@@ -65,7 +65,7 @@ public final class Pingpix: ArcadeGame {
     private(set) var playerX: Double = 0
     private(set) var cpuX: Double = 0
     private(set) var ball = Ball(x: 0, y: 0, vx: 0, vy: 0)
-    private(set) var speed: Double = 210
+    private(set) var speed: Double = 252
     private var serveAt: Double = 0
     private(set) var livesLeft = 3
     private(set) var pointsWon = 0

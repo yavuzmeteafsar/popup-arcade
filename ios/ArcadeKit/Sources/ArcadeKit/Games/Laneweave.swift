@@ -33,10 +33,10 @@ public final class Laneweave: ArcadeGame {
     static let roadLeft: Double = 30
     static let roadRight: Double = roadLeft + Double(lanes) * laneW
     static let scale: Double = 3
-    static let startSpeed: Double = 180
-    static let maxSpeed: Double = 500
-    static let acceleration: Double = 5
-    static let scoreRate: Double = 0.072
+    static let startSpeed: Double = 260
+    static let maxSpeed: Double = 720
+    static let acceleration: Double = 7
+    static let scoreRate: Double = 0.05
     static let shiftSpeed: Double = 700
     static let hitPadding: Double = 5
     static let restartDelay: Double = 0.35
@@ -125,7 +125,7 @@ public final class Laneweave: ArcadeGame {
     private var overAt: Double = 0
     private(set) var lane = 1
     private(set) var x: Double = 0
-    private(set) var speed: Double = 180
+    private(set) var speed: Double = 260
     private var distance: Double = 0
     private(set) var score = 0
     private var nextWave: Double = 0
