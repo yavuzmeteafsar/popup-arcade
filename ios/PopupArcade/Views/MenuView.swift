@@ -9,7 +9,7 @@ struct MenuView: View {
 
     init() {}
 
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    private let columns = [GridItem(.adaptive(minimum: 160, maximum: 260), spacing: 12)]
 
     var body: some View {
         let palette = Palette.current(scheme)
@@ -36,7 +36,9 @@ struct MenuView: View {
                     .buttonStyle(PixelButtonStyle())
                     .padding(.bottom, 24)
                 }
+                .frame(maxWidth: 1200)
                 .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity)
             }
             .foregroundStyle(palette.ink)
             .background(palette.bg.ignoresSafeArea())

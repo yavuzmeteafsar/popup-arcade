@@ -5,8 +5,10 @@ struct FitRect {
     let origin: CGPoint
     let scale: CGFloat
 
-    init(container: CGSize, content: CGSize) {
-        let scale = max(0.01, min(container.width / content.width, container.height / content.height))
+    init(container: CGSize, content: CGSize, pixel: CGFloat = 1) {
+        let raw = max(0.01, min(container.width / content.width, container.height / content.height))
+        let whole = (raw * pixel).rounded(.down)
+        let scale = whole >= 4 && whole / (raw * pixel) >= 0.85 ? whole / pixel : raw
         self.scale = scale
         origin = CGPoint(
             x: (container.width - content.width * scale) / 2,
@@ -41,7 +43,7 @@ struct GameCanvasView: View {
         let pixel = max(displayScale, 1)
 
         GeometryReader { geo in
-            let fit = FitRect(container: geo.size, content: content)
+            let fit = FitRect(container: geo.size, content: content, pixel: pixel)
             Canvas(rendersAsynchronously: false) { context, _ in
                 _ = tick
                 func snap(_ value: CGFloat) -> CGFloat {
