@@ -134,8 +134,8 @@ struct GameScreen: View {
                 dismiss()
             } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .bold))
-                    .frame(width: 20, height: 20)
+                    .font(.body.weight(.bold))
+                    .frame(minWidth: 20, minHeight: 20)
             }
             .buttonStyle(PixelButtonStyle())
             .accessibilityLabel("Back to games")

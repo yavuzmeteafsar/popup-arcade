@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct AboutView: View {
+    static let privacyPolicyURL = URL(string: "https://yavuzmeteafsar.github.io/popup-arcade/privacy.html")!
+
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Haptics.settingKey) private var haptics = true
 
@@ -21,7 +23,7 @@ struct AboutView: View {
                     Toggle("Haptics", isOn: $haptics)
                 }
                 Section("Links") {
-                    Link("Privacy policy", destination: URL(string: "https://yavuzmeteafsar.github.io/popup-arcade/privacy.html")!)
+                    Link("Privacy policy", destination: Self.privacyPolicyURL)
                     Link("Support", destination: URL(string: "https://github.com/yavuzmeteafsar/popup-arcade/issues")!)
                     Link("Chrome extension", destination: URL(string: "https://chromewebstore.google.com/detail/eoaibbkajcpedainbccbnfngjofhlapk")!)
                 }
