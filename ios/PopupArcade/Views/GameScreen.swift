@@ -26,9 +26,7 @@ struct GameScreen: View {
     private func arrangement(_ size: CGSize, game: ArcadeGame, pixel: CGFloat) -> Arrangement {
         let wide = size.width > size.height
         let stackArea = CGSize(width: size.width - 24, height: max(1, size.height - 154))
-        let stackLayout = GameLayout(wide: wide, aspect: Double(stackArea.width / stackArea.height))
-        let stackContent = game.preferredSize(for: stackLayout)
-        let stackFit = FitRect(container: stackArea, content: CGSize(width: stackContent.width, height: stackContent.height), pixel: pixel)
+        let stackLayout = GameLayout(wide: wide && !game.usesSidePanels, aspect: Double(stackArea.width / stackArea.height))
         let stack = Arrangement(sides: false, panel: 0, top: 0, layout: stackLayout)
         guard game.usesSidePanels else { return stack }
 
@@ -37,8 +35,13 @@ struct GameScreen: View {
         guard sideArea.width >= 160, sideArea.height >= 120 else { return stack }
         let sideLayout = GameLayout(wide: true, aspect: Double(sideArea.width / sideArea.height))
         let sideContent = game.preferredSize(for: sideLayout)
+        if !wide {
+            let stackContent = game.preferredSize(for: stackLayout)
+            let stackScale = min(stackArea.width / stackContent.width, stackArea.height / stackContent.height)
+            let sideScale = min(sideArea.width / sideContent.width, sideArea.height / sideContent.height)
+            guard sideScale > stackScale * 1.1 else { return stack }
+        }
         let sideFit = FitRect(container: sideArea, content: CGSize(width: sideContent.width, height: sideContent.height), pixel: pixel)
-        guard sideFit.scale > stackFit.scale * 1.05 else { return stack }
         return Arrangement(sides: true, panel: panel, top: 12 + sideFit.origin.y, layout: sideLayout)
     }
 
