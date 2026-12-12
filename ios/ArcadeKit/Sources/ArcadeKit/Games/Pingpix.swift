@@ -33,6 +33,7 @@ public final class Pingpix: ArcadeGame {
     static let playerY: Double = bottom - 24 - paddleT
     static let cpuY: Double = top + 16
     static let ballSize: Double = 8
+    static let wall: Double = 6
     static let pointerSpeed: Double = 1100
     static let ballStart: Double = 252
     static let ballStep: Double = 17
@@ -82,7 +83,7 @@ public final class Pingpix: ArcadeGame {
     }
 
     private func clampPaddle(_ v: Double) -> Double {
-        max(0, min(width - Self.paddleL, v))
+        max(Self.wall, min(width - Self.wall - Self.paddleL, v))
     }
 
     private func serve(now: Double) {
@@ -150,11 +151,11 @@ public final class Pingpix: ArcadeGame {
         ball.x += ball.vx * dt
         ball.y += ball.vy * dt
 
-        if ball.x < 0 {
-            ball.x = 0
+        if ball.x < Self.wall {
+            ball.x = Self.wall
             ball.vx = abs(ball.vx)
-        } else if ball.x + Self.ballSize > width {
-            ball.x = width - Self.ballSize
+        } else if ball.x + Self.ballSize > width - Self.wall {
+            ball.x = width - Self.wall - Self.ballSize
             ball.vx = -abs(ball.vx)
         }
 
@@ -245,10 +246,17 @@ public final class Pingpix: ArcadeGame {
     private func drawCourt(_ c: inout PixelCanvas) {
         c.ink = .ink
         c.fillRect(0, Self.top - 4, width, 2)
+        c.fillRect(0, Self.top - 4, 2, Self.bottom - Self.top + 4)
+        c.fillRect(width - 2, Self.top - 4, 2, Self.bottom - Self.top + 4)
         c.ink = .soft
+        var gx: Double = 2
+        while gx < width - 2 {
+            c.fillRect(gx, Self.bottom - 2, 6, 2)
+            gx += 12
+        }
         let mid = ((Self.top + Self.bottom) / 2).rounded() - 1
-        var x: Double = 4
-        while x < width {
+        var x: Double = 8
+        while x < width - 8 {
             c.fillRect(x, mid, 8, 2)
             x += 16
         }
