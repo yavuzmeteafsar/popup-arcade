@@ -19,6 +19,8 @@ struct GameScreen: View {
     private struct Arrangement: Equatable {
         let sides: Bool
         let panel: CGFloat
+        var pad: CGFloat = 24
+        var compact: Bool { panel < 120 }
         let top: CGFloat
         let layout: GameLayout
     }
@@ -30,9 +32,10 @@ struct GameScreen: View {
         let stack = Arrangement(sides: false, panel: 0, top: 0, layout: stackLayout)
         guard game.usesSidePanels else { return stack }
 
-        let panel = min(240, max(130, size.width * 0.2))
-        let sideArea = CGSize(width: size.width - panel * 2 - 72, height: size.height - 24)
-        guard sideArea.width >= 160, sideArea.height >= 120 else { return stack }
+        let panel = min(240, max(72, size.width * 0.18))
+        let pad: CGFloat = panel < 120 ? 8 : 24
+        let sideArea = CGSize(width: size.width - panel * 2 - pad * 2 - 24, height: size.height - 24)
+        guard sideArea.width >= 120, sideArea.height >= 120 else { return stack }
         let sideLayout = GameLayout(wide: true, aspect: Double(sideArea.width / sideArea.height))
         let sideContent = game.preferredSize(for: sideLayout)
         if !wide {
@@ -42,7 +45,7 @@ struct GameScreen: View {
             guard sideScale > stackScale * 1.1 else { return stack }
         }
         let sideFit = FitRect(container: sideArea, content: CGSize(width: sideContent.width, height: sideContent.height), pixel: pixel)
-        return Arrangement(sides: true, panel: panel, top: 12 + sideFit.origin.y, layout: sideLayout)
+        return Arrangement(sides: true, panel: panel, pad: pad, top: 12 + sideFit.origin.y, layout: sideLayout)
     }
 
     var body: some View {
@@ -63,18 +66,18 @@ struct GameScreen: View {
                                     Spacer(minLength: 0)
                                 }
                                 .frame(width: plan.panel)
-                                .padding(.leading, 24)
+                                .padding(.leading, plan.pad)
                                 .padding(.top, plan.top)
                                 GameCanvasView(runner: runner, title: entry.info.name)
                                     .padding(12)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 VStack(spacing: 20 * unit / 2) {
                                     SideCanvasView(runner: runner, side: .trailing)
-                                    controls(runner, stacked: true)
+                                    controls(runner, stacked: true, compact: plan.compact)
                                     Spacer(minLength: 0)
                                 }
                                 .frame(width: plan.panel)
-                                .padding(.trailing, 24)
+                                .padding(.trailing, plan.pad)
                                 .padding(.top, plan.top)
                             }
                         } else {
@@ -85,7 +88,7 @@ struct GameScreen: View {
                                 GameCanvasView(runner: runner, title: entry.info.name)
                                     .padding(12)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                controls(runner, stacked: false)
+                                controls(runner, stacked: false, compact: false)
                                     .padding(.bottom, 12)
                             }
                         }
@@ -146,7 +149,7 @@ struct GameScreen: View {
         .padding(.top, 8)
     }
 
-    private func controls(_ runner: GameRunner, stacked: Bool) -> some View {
+    private func controls(_ runner: GameRunner, stacked: Bool, compact: Bool) -> some View {
         VStack(spacing: 12) {
             if !runner.buttons.isEmpty {
                 let layout = stacked
@@ -157,7 +160,7 @@ struct GameScreen: View {
                         Button {
                             runner.send(.button(button.id))
                         } label: {
-                            PixelText(button.label, scale: 2)
+                            PixelText(button.label, scale: compact ? 1 : 2)
                         }
                         .buttonStyle(PixelButtonStyle(isOn: button.isOn))
                         .accessibilityLabel(button.label)
@@ -166,7 +169,7 @@ struct GameScreen: View {
                 }
             }
             Text(entry.info.controls)
-                .font(.footnote.monospaced())
+                .font(compact ? .caption2.monospaced() : .footnote.monospaced())
                 .multilineTextAlignment(.center)
                 .opacity(0.7)
                 .padding(.horizontal, stacked ? 0 : 24)
