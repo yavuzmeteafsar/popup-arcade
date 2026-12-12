@@ -27,7 +27,10 @@ struct GameScreen: View {
 
     private func arrangement(_ size: CGSize, game: ArcadeGame, pixel: CGFloat) -> Arrangement {
         let wide = size.width > size.height
-        let stackArea = CGSize(width: size.width - 24, height: max(1, size.height - 154))
+        let textLines = ceil(CGFloat(entry.info.controls.count) * 7.2 / max(80, size.width - 48))
+        let buttonHeight: CGFloat = game.buttons.isEmpty ? 0 : 64
+        let overhead = 38 + 24 + buttonHeight + textLines * 16 + 24
+        let stackArea = CGSize(width: size.width - 24, height: max(1, size.height - overhead))
         let stackLayout = GameLayout(wide: wide && !game.usesSidePanels, aspect: Double(stackArea.width / stackArea.height))
         let stack = Arrangement(sides: false, panel: 0, top: 0, layout: stackLayout)
         guard game.usesSidePanels else { return stack }
@@ -42,7 +45,7 @@ struct GameScreen: View {
             let stackContent = game.preferredSize(for: stackLayout)
             let stackScale = min(stackArea.width / stackContent.width, stackArea.height / stackContent.height)
             let sideScale = min(sideArea.width / sideContent.width, sideArea.height / sideContent.height)
-            guard sideScale > stackScale * 1.1 else { return stack }
+            guard sideScale > stackScale * 1.05 else { return stack }
         }
         let sideFit = FitRect(container: sideArea, content: CGSize(width: sideContent.width, height: sideContent.height), pixel: pixel)
         return Arrangement(sides: true, panel: panel, pad: pad, top: 12 + sideFit.origin.y, layout: sideLayout)
@@ -129,22 +132,25 @@ struct GameScreen: View {
     }
 
     private var header: some View {
-        ZStack {
-            PixelText(entry.info.name, scale: 3)
-            HStack {
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .bold))
-                        .frame(width: 20, height: 20)
-                }
-                .buttonStyle(PixelButtonStyle())
-                .accessibilityLabel("Back to games")
-                Spacer()
+        HStack(spacing: 12) {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 17, weight: .bold))
+                    .frame(width: 20, height: 20)
             }
-            .avoidingWindowControls()
+            .buttonStyle(PixelButtonStyle())
+            .accessibilityLabel("Back to games")
+            ViewThatFits(in: .horizontal) {
+                PixelText(entry.info.name, scale: 3)
+                PixelText(entry.info.name, scale: 2)
+            }
+            .frame(maxWidth: .infinity)
+            Color.clear
+                .frame(width: 48, height: 1)
         }
+        .avoidingWindowControls()
         .padding(.horizontal, 16)
         .padding(.top, 8)
     }
