@@ -8,6 +8,7 @@ struct GameScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.displayScale) private var displayScale
     @State private var session: GameSession?
     @State private var runner: GameRunner?
 
@@ -16,21 +17,29 @@ struct GameScreen: View {
     }
 
     private struct Arrangement: Equatable {
-        let wide: Bool
         let sides: Bool
         let panel: CGFloat
+        let top: CGFloat
         let layout: GameLayout
     }
 
-    private func arrangement(_ size: CGSize, game: ArcadeGame) -> Arrangement {
+    private func arrangement(_ size: CGSize, game: ArcadeGame, pixel: CGFloat) -> Arrangement {
         let wide = size.width > size.height
-        if wide && game.usesSidePanels {
-            let panel = min(240, max(150, size.width * 0.2))
-            let aspect = Double(max(1, size.width - panel * 2) / max(1, size.height))
-            return Arrangement(wide: true, sides: true, panel: panel, layout: GameLayout(wide: true, aspect: aspect))
-        }
-        let aspect = Double(max(1, size.width - 24) / max(1, size.height - 130))
-        return Arrangement(wide: wide, sides: false, panel: 0, layout: GameLayout(wide: wide, aspect: aspect))
+        let stackArea = CGSize(width: size.width - 24, height: max(1, size.height - 154))
+        let stackLayout = GameLayout(wide: wide, aspect: Double(stackArea.width / stackArea.height))
+        let stackContent = game.preferredSize(for: stackLayout)
+        let stackFit = FitRect(container: stackArea, content: CGSize(width: stackContent.width, height: stackContent.height), pixel: pixel)
+        let stack = Arrangement(sides: false, panel: 0, top: 0, layout: stackLayout)
+        guard game.usesSidePanels else { return stack }
+
+        let panel = min(240, max(130, size.width * 0.2))
+        let sideArea = CGSize(width: size.width - panel * 2 - 72, height: size.height - 24)
+        guard sideArea.width >= 160, sideArea.height >= 120 else { return stack }
+        let sideLayout = GameLayout(wide: true, aspect: Double(sideArea.width / sideArea.height))
+        let sideContent = game.preferredSize(for: sideLayout)
+        let sideFit = FitRect(container: sideArea, content: CGSize(width: sideContent.width, height: sideContent.height), pixel: pixel)
+        guard sideFit.scale > stackFit.scale * 1.05 else { return stack }
+        return Arrangement(sides: true, panel: panel, top: 12 + sideFit.origin.y, layout: sideLayout)
     }
 
     var body: some View {
@@ -39,29 +48,31 @@ struct GameScreen: View {
             header
             if let runner, let session {
                 GeometryReader { geo in
-                    let plan = arrangement(geo.size, game: runner.game)
+                    let plan = arrangement(geo.size, game: runner.game, pixel: displayScale)
+                    let unit = plan.panel / 100
                     Group {
                         if plan.sides {
                             HStack(alignment: .top, spacing: 0) {
-                                VStack(alignment: .leading, spacing: 24) {
-                                    ScoreBar(info: entry.info, session: session, vertical: true)
+                                VStack(spacing: 20 * unit / 2) {
                                     SideCanvasView(runner: runner, side: .leading)
+                                    StatBlock(label: "Score", value: entry.info.format(session.score), unit: unit)
+                                    StatBlock(label: "Best", value: session.high.map(entry.info.format) ?? "-", unit: unit)
                                     Spacer(minLength: 0)
                                 }
-                                .frame(width: plan.panel, alignment: .leading)
+                                .frame(width: plan.panel)
                                 .padding(.leading, 24)
-                                .padding(.vertical, 24)
+                                .padding(.top, plan.top)
                                 GameCanvasView(runner: runner, title: entry.info.name)
                                     .padding(12)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                VStack(alignment: .leading, spacing: 24) {
+                                VStack(spacing: 20 * unit / 2) {
                                     SideCanvasView(runner: runner, side: .trailing)
-                                    controls(runner, alignment: .leading)
+                                    controls(runner, stacked: true)
                                     Spacer(minLength: 0)
                                 }
-                                .frame(width: plan.panel, alignment: .leading)
+                                .frame(width: plan.panel)
                                 .padding(.trailing, 24)
-                                .padding(.vertical, 24)
+                                .padding(.top, plan.top)
                             }
                         } else {
                             VStack(spacing: 0) {
@@ -71,7 +82,7 @@ struct GameScreen: View {
                                 GameCanvasView(runner: runner, title: entry.info.name)
                                     .padding(12)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                controls(runner, alignment: .center)
+                                controls(runner, stacked: false)
                                     .padding(.bottom, 12)
                             }
                         }
@@ -132,12 +143,12 @@ struct GameScreen: View {
         .padding(.top, 8)
     }
 
-    private func controls(_ runner: GameRunner, alignment: HorizontalAlignment) -> some View {
-        VStack(alignment: alignment, spacing: 12) {
+    private func controls(_ runner: GameRunner, stacked: Bool) -> some View {
+        VStack(spacing: 12) {
             if !runner.buttons.isEmpty {
-                let layout = alignment == .center
-                    ? AnyLayout(HStackLayout(spacing: 12))
-                    : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                let layout = stacked
+                    ? AnyLayout(VStackLayout(spacing: 12))
+                    : AnyLayout(HStackLayout(spacing: 12))
                 layout {
                     ForEach(runner.buttons) { button in
                         Button {
@@ -153,11 +164,28 @@ struct GameScreen: View {
             }
             Text(entry.info.controls)
                 .font(.footnote.monospaced())
-                .multilineTextAlignment(alignment == .center ? .center : .leading)
+                .multilineTextAlignment(.center)
                 .opacity(0.7)
-                .padding(.horizontal, alignment == .center ? 24 : 0)
+                .padding(.horizontal, stacked ? 0 : 24)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+private struct StatBlock: View {
+    let label: String
+    let value: String
+    let unit: CGFloat
+
+    var body: some View {
+        VStack(spacing: 4 * unit) {
+            PixelText(label, scale: max(2, (2 * unit).rounded()))
+                .opacity(0.6)
+            PixelText(value == "—" ? "-" : value, scale: max(2, (3 * unit).rounded()))
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement()
+        .accessibilityLabel("\(label) \(value)")
     }
 }
 

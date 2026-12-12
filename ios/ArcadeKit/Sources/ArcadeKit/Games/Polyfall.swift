@@ -576,6 +576,10 @@ public final class Polyfall: ArcadeGame {
         c.ink = .ink
     }
 
+    public func preferredSize(for layout: GameLayout) -> SideSize {
+        layout.wide ? SideSize(width: 292, height: 292) : SideSize(width: 300, height: 400)
+    }
+
     public func applyLayout(_ layout: GameLayout) {
         guard layout.wide != wide else { return }
         wide = layout.wide

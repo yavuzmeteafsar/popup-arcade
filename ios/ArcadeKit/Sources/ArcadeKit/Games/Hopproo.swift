@@ -198,8 +198,16 @@ public final class Hopproo: ArcadeGame {
 
     public var usesSidePanels: Bool { false }
 
+    func stretchedWidth(_ layout: GameLayout) -> Double {
+        layout.wide ? min(680, max(360, (height * layout.aspect).rounded())) : 360
+    }
+
+    public func preferredSize(for layout: GameLayout) -> SideSize {
+        SideSize(width: stretchedWidth(layout), height: height)
+    }
+
     public func applyLayout(_ layout: GameLayout) {
-        let next = layout.wide ? min(680, max(360, (height * layout.aspect).rounded())) : 360
+        let next = stretchedWidth(layout)
         guard next != width else { return }
         let old = width
         width = next

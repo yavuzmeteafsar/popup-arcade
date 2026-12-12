@@ -132,6 +132,7 @@ public protocol ArcadeGame: AnyObject {
     var height: Double { get }
     var buttons: [GameButton] { get }
     var usesSidePanels: Bool { get }
+    func preferredSize(for layout: GameLayout) -> SideSize
     func applyLayout(_ layout: GameLayout)
     func sideSize(_ side: GameSide) -> SideSize?
     func renderSide(_ side: GameSide, into canvas: inout PixelCanvas, now: Double)
@@ -144,6 +145,7 @@ public protocol ArcadeGame: AnyObject {
 
 public extension ArcadeGame {
     var usesSidePanels: Bool { true }
+    func preferredSize(for layout: GameLayout) -> SideSize { SideSize(width: width, height: height) }
     func applyLayout(_ layout: GameLayout) {}
     func sideSize(_ side: GameSide) -> SideSize? { nil }
     func renderSide(_ side: GameSide, into canvas: inout PixelCanvas, now: Double) {}
