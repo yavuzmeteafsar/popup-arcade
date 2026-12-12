@@ -38,7 +38,7 @@ final class MemoryScores: ScoreSink {
 
 final class PixelTests: XCTestCase {
     func testFontCoversAllCharacters() {
-        for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -!:." {
+        for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -+!:." {
             XCTAssertNotNil(Pixels.font[ch], "missing glyph \(ch)")
             XCTAssertEqual(Pixels.font[ch]?.height, PixelFont.glyphHeight)
         }
@@ -57,7 +57,7 @@ final class PixelTests: XCTestCase {
     }
 
     func testRequiredIconsExist() {
-        for key in ["cabinet", "joystick", "hopproo", "polyfall", "flagfield", "flag", "mineSmall", "star", "heart", "coin", "sparkle"] {
+        for key in ["cabinet", "joystick", "hopproo", "polyfall", "flagfield", "noughtline", "laneweave", "pingpix", "snake", "flag", "mineSmall", "star", "heart", "coin", "sparkle"] {
             XCTAssertNotNil(Pixels.icons[key], key)
         }
     }
@@ -221,5 +221,184 @@ final class HopprooTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(op.y, 0)
             XCTAssertLessThanOrEqual(op.y + op.height, game.height)
         }
+    }
+}
+
+final class NoughtlineTests: XCTestCase {
+    typealias Mark = Noughtline.Mark
+
+    private func humanCanBeatHardCPU(_ board: [Mark?], humanTurn: Bool) -> Bool {
+        if let win = Noughtline.findWin(board) { return win.mark == .x }
+        if board.allSatisfy({ $0 != nil }) { return false }
+        var next = board
+        if humanTurn {
+            for i in 0..<9 where board[i] == nil {
+                next[i] = .x
+                if humanCanBeatHardCPU(next, humanTurn: false) { return true }
+                next[i] = nil
+            }
+            return false
+        }
+        for move in Noughtline.bestMoves(board, cpu: .o) {
+            next[move] = .o
+            if humanCanBeatHardCPU(next, humanTurn: true) { return true }
+            next[move] = nil
+        }
+        return false
+    }
+
+    func testHardCPUNeverLoses() {
+        let empty: [Mark?] = Array(repeating: nil, count: 9)
+        XCTAssertFalse(humanCanBeatHardCPU(empty, humanTurn: true))
+        XCTAssertFalse(humanCanBeatHardCPU(empty, humanTurn: false))
+    }
+
+    func testFindWinSpotsEveryLine() {
+        for line in Noughtline.lines {
+            var board: [Mark?] = Array(repeating: nil, count: 9)
+            line.forEach { board[$0] = .o }
+            XCTAssertEqual(Noughtline.findWin(board), Noughtline.Win(mark: .o, line: line))
+        }
+        XCTAssertNil(Noughtline.findWin([.x, .o, .x, .x, .o, .o, .o, .x, .x]))
+    }
+
+    func testCPUTakesTheWinAndBlocks() {
+        let win: [Mark?] = [.o, .o, nil, .x, .x, nil, nil, nil, .x]
+        XCTAssertEqual(Noughtline.bestMoves(win, cpu: .o), [2])
+        let block: [Mark?] = [.x, .x, nil, nil, .o, nil, nil, nil, nil]
+        XCTAssertEqual(Noughtline.bestMoves(block, cpu: .o), [2])
+    }
+
+    func testWinsAndDrawsAddStreakPoints() {
+        let scores = MemoryScores(info: Noughtline.info)
+        let game = Noughtline(scores: scores, rng: GameRandom(seed: 1))
+        game.newSession("normal")
+        for i in [0, 3, 1, 4, 2] { game.place(i) }
+        XCTAssertEqual(game.score, 3)
+        XCTAssertEqual(scores.highs["noughtline:normal"], 3)
+        XCTAssertEqual(game.phase, .roundEnd)
+    }
+
+    func testCPUWinEndsTheStreak() {
+        let scores = MemoryScores(info: Noughtline.info)
+        let game = Noughtline(scores: scores, rng: GameRandom(seed: 2))
+        game.newSession("hard")
+        for i in [0, 3, 1, 4, 8, 5] { game.place(i) }
+        XCTAssertEqual(game.phase, .over)
+        XCTAssertEqual(game.score, 0)
+    }
+
+    func testTwoPlayerModeKeepsNoRecord() {
+        let scores = MemoryScores(info: Noughtline.info)
+        let game = Noughtline(scores: scores, rng: GameRandom(seed: 3))
+        game.newSession("2p")
+        XCTAssertNil(scores.mode)
+        for i in [0, 3, 1, 4, 2] { game.place(i) }
+        XCTAssertEqual(game.tally["X"], 1)
+        XCTAssertTrue(scores.highs.isEmpty)
+    }
+
+    func testTapPlacesOnTheTouchedSquare() {
+        let game = Noughtline(scores: MemoryScores(info: Noughtline.info), rng: GameRandom(seed: 4))
+        game.newSession("2p")
+        let center = PixelPoint(Noughtline.boardX + Noughtline.cell * 1.5, Noughtline.boardY + Noughtline.cell * 1.5)
+        game.handle(.down(center), now: 1)
+        game.handle(.up(center), now: 1.05)
+        XCTAssertEqual(game.board[4], .x)
+    }
+}
+
+final class LaneweaveTests: XCTestCase {
+    func testEveryWaveLeavesALaneOpen() {
+        var rng = GameRandom(seed: 7)
+        for score in stride(from: 0, to: 400, by: 2) {
+            for _ in 0..<50 {
+                let lanes = Laneweave.waveLanes(score: score, rng: &rng)
+                XCTAssertFalse(lanes.isEmpty)
+                XCTAssertLessThan(lanes.count, Laneweave.lanes)
+                XCTAssertEqual(Set(lanes).count, lanes.count)
+                XCTAssertTrue(lanes.allSatisfy { $0 >= 0 && $0 < Laneweave.lanes })
+                if score < 80 { XCTAssertLessThanOrEqual(lanes.count, 2) }
+            }
+        }
+    }
+
+    func testVehiclesFaceUpAndFitTheirLane() {
+        XCTAssertEqual(Laneweave.car.width, 10)
+        XCTAssertEqual(Laneweave.car.height, 15)
+        XCTAssertGreaterThan(Laneweave.truck.height, Laneweave.car.height)
+        XCTAssertLessThan(Laneweave.carW, Laneweave.laneW)
+        XCTAssertLessThanOrEqual(Laneweave.laneX(Laneweave.lanes - 1) + Laneweave.carW, Laneweave.roadRight)
+    }
+
+    func testTapsOnEachSideChangeLane() {
+        let game = Laneweave(scores: MemoryScores(info: Laneweave.info), rng: GameRandom(seed: 8))
+        game.handle(.down(PixelPoint(150, 200)), now: 0)
+        XCTAssertEqual(game.phase, .running)
+        game.handle(.down(PixelPoint(250, 200)), now: 0.1)
+        game.handle(.up(PixelPoint(250, 200)), now: 0.15)
+        XCTAssertEqual(game.lane, 2)
+        game.handle(.down(PixelPoint(40, 200)), now: 0.2)
+        game.handle(.up(PixelPoint(40, 200)), now: 0.25)
+        game.handle(.down(PixelPoint(40, 200)), now: 0.3)
+        game.handle(.up(PixelPoint(40, 200)), now: 0.35)
+        XCTAssertEqual(game.lane, 0)
+        game.handle(.down(PixelPoint(100, 200)), now: 0.4)
+        game.handle(.moved(PixelPoint(160, 200)), now: 0.45)
+        game.handle(.up(PixelPoint(160, 200)), now: 0.5)
+        XCTAssertEqual(game.lane, 1)
+    }
+
+    func testStandingStillEventuallyCrashes() {
+        let scores = MemoryScores(info: Laneweave.info)
+        let game = Laneweave(scores: scores, rng: GameRandom(seed: 9))
+        game.handle(.down(PixelPoint(150, 200)), now: 0)
+        var now = 0.0
+        while game.phase == .running && now < 300 {
+            now += 1.0 / 60
+            game.tick(dt: 1.0 / 60, now: now)
+        }
+        XCTAssertEqual(game.phase, .over)
+        XCTAssertGreaterThan(game.score, 0)
+        XCTAssertEqual(scores.highs["laneweave"], game.score)
+    }
+}
+
+final class PingpixTests: XCTestCase {
+    func testBounceAngleFollowsHitOffset() {
+        let straight = Pingpix.bounceVelocity(speed: 300, offset: 0, direction: -1)
+        XCTAssertEqual(straight.vx, 0, accuracy: 0.0001)
+        XCTAssertEqual(straight.vy, -300, accuracy: 0.0001)
+        let edge = Pingpix.bounceVelocity(speed: 300, offset: 4, direction: 1)
+        XCTAssertEqual(edge.vx, 300 * sin(Double.pi / 3), accuracy: 0.0001)
+        XCTAssertEqual(edge.vy, 300 * cos(Double.pi / 3), accuracy: 0.0001)
+    }
+
+    func testCPUSpeedGrowsAndCaps() {
+        XCTAssertEqual(Pingpix.cpuSpeed(0), 180)
+        XCTAssertGreaterThan(Pingpix.cpuSpeed(3), Pingpix.cpuSpeed(2))
+        XCTAssertEqual(Pingpix.cpuSpeed(100), 330)
+    }
+
+    func testServeHeadsTowardThePlayer() {
+        let game = Pingpix(scores: MemoryScores(info: Pingpix.info), rng: GameRandom(seed: 10))
+        game.handle(.down(PixelPoint(150, 300)), now: 0)
+        game.handle(.up(PixelPoint(150, 300)), now: 0)
+        game.tick(dt: 0.016, now: Pingpix.serveDelay + 0.01)
+        XCTAssertGreaterThan(game.ball.vy, 0)
+    }
+
+    func testIdlePlayerRunsOutOfLives() {
+        let scores = MemoryScores(info: Pingpix.info)
+        let game = Pingpix(scores: scores, rng: GameRandom(seed: 11))
+        game.handle(.down(PixelPoint(10, 300)), now: 0)
+        game.handle(.up(PixelPoint(10, 300)), now: 0)
+        var now = 0.0
+        while game.phase == .running && now < 600 {
+            now += 1.0 / 60
+            game.tick(dt: 1.0 / 60, now: now)
+        }
+        XCTAssertEqual(game.phase, .over)
+        XCTAssertEqual(game.livesLeft, 0)
     }
 }
