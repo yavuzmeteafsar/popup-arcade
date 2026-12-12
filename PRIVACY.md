@@ -1,47 +1,101 @@
-# Privacy Policy
+# Privacy Policy · Gizlilik Politikası
 
-_Last updated: November 22, 2026_
+[English](#english) · [Türkçe](#türkçe)
 
-Popup Arcade is a Chrome extension with small offline games. This policy explains what the extension does with your data.
+## English
 
-## Summary
+_Last updated: December 12, 2026_
 
-Popup Arcade does not collect, transmit, sell or share any personal data.
+Popup Arcade is a free collection of small offline games by Yavuz Mete Afşar, available as a Chrome extension and an iPhone app. This policy explains what happens to your information when you play.
 
-## What is stored
+### Short version
 
-The extension saves your high scores and best times (for example, your best Hopproo score or your best Flagfield time on Easy) using `chrome.storage.local`. This data:
+Popup Arcade does not collect, store, share or sell any personal data. Nothing you do in the games leaves your device.
 
-- stays on your device, inside your browser profile
-- is never sent to the developer or to any third party
-- contains no personal information
-- is removed when you uninstall the extension
+### What is stored
 
-## What is not collected
+To remember your progress, Popup Arcade saves a small amount of information on your own device only:
 
+- **Chrome extension:** your high scores and best times, saved with `chrome.storage.local` inside your browser profile.
+- **iPhone app:** your high scores and best times, and whether haptics are turned on.
+
+This information never leaves your device and is not sent to the developer or anyone else. Uninstalling the extension or deleting the app removes it.
+
+### What is not collected
+
+- No accounts or sign-in
 - No personal or contact information
 - No browsing history, page content or website data
 - No location data
-- No analytics, telemetry, cookies or tracking
-- No advertising
+- No analytics, telemetry, cookies, tracking or third-party SDKs
+- No advertising and no in-app purchases
 
-## Network access
+### Network access
 
-Popup Arcade makes no network requests. All games and assets are bundled with the extension and work offline.
+Popup Arcade makes no network requests. All games and assets are bundled and work offline. Links in the iPhone app's About screen, such as this policy, open in your browser only when you tap them.
 
-## Permissions
+### Permissions
 
-The only permission requested is `storage`, used to save high scores locally.
+The Chrome extension asks only for the `storage` permission, used to save high scores locally. The iPhone app asks for no permissions.
 
-## Children
+### Children
 
-The extension does not collect any data from anyone, including children.
+Popup Arcade is suitable for all ages. Because no personal data is collected, no data from children is collected either.
 
-## Changes
+### Changes
 
-If this policy changes, the updated version will be published in this repository with a new date.
+If this policy changes, the updated version will be published here with a new date.
 
-## Contact
+### Contact
 
-Questions about this policy can be asked by opening an issue at
-https://github.com/yavuzmeteafsar/popup-arcade/issues
+Questions about this policy can be asked by opening an issue at https://github.com/yavuzmeteafsar/popup-arcade/issues
+
+## Türkçe
+
+_Son güncelleme: 12 Aralık 2026_
+
+Popup Arcade, Yavuz Mete Afşar tarafından geliştirilen, Chrome eklentisi ve iPhone uygulaması olarak sunulan ücretsiz, internetsiz küçük oyunlardan oluşan bir koleksiyondur. Bu metin, oynarken bilgilerine ne olduğunu açıklar.
+
+### Kısaca
+
+Popup Arcade hiçbir kişisel veriyi toplamaz, saklamaz, paylaşmaz ve satmaz. Oyunlarda yaptığın hiçbir şey cihazından dışarı çıkmaz.
+
+### Saklananlar
+
+İlerlemeni hatırlamak için Popup Arcade yalnızca kendi cihazında az miktarda bilgi saklar:
+
+- **Chrome eklentisi:** rekorların ve en iyi sürelerin, tarayıcı profilinin içinde `chrome.storage.local` ile saklanır.
+- **iPhone uygulaması:** rekorların, en iyi sürelerin ve titreşimin açık olup olmadığı.
+
+Bu bilgiler cihazından hiç çıkmaz; geliştiriciye ya da başka birine gönderilmez. Eklentiyi kaldırmak ya da uygulamayı silmek hepsini siler.
+
+### Toplanmayanlar
+
+- Hesap ya da giriş yoktur
+- Kişisel ya da iletişim bilgisi toplanmaz
+- Tarama geçmişi, sayfa içeriği ya da site verisi toplanmaz
+- Konum verisi toplanmaz
+- Analiz, telemetri, çerez, takip ya da üçüncü taraf SDK yoktur
+- Reklam ve uygulama içi satın alma yoktur
+
+### İnternet erişimi
+
+Popup Arcade hiçbir ağ isteği yapmaz. Tüm oyunlar ve görseller uygulamanın içindedir ve internetsiz çalışır. iPhone uygulamasının Hakkında ekranındaki linkler, örneğin bu politika, yalnızca sen dokunduğunda tarayıcında açılır.
+
+### İzinler
+
+Chrome eklentisi yalnızca rekorları cihazda saklamak için `storage` iznini ister. iPhone uygulaması hiçbir izin istemez.
+
+Kişisel veri işlenmediği için 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında bir veri işleme faaliyeti bulunmamaktadır.
+
+### Çocuklar
+
+Popup Arcade her yaşa uygundur. Kişisel veri toplanmadığı için çocuklardan da veri toplanmaz.
+
+### Değişiklikler
+
+Bu politika değişirse güncel hâli yeni bir tarihle burada yayınlanır.
+
+### İletişim
+
+Bu politikayla ilgili soruları https://github.com/yavuzmeteafsar/popup-arcade/issues adresinden issue açarak sorabilirsin.

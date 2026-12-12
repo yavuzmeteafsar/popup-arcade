@@ -22,7 +22,7 @@ struct AboutView: View {
                 }
                 Section("Links") {
                     Link("Source code", destination: URL(string: "https://github.com/yavuzmeteafsar/popup-arcade")!)
-                    Link("Privacy policy", destination: URL(string: "https://github.com/yavuzmeteafsar/popup-arcade/blob/main/PRIVACY.md")!)
+                    Link("Privacy policy", destination: URL(string: "https://yavuzmeteafsar.github.io/popup-arcade/privacy.html")!)
                     Link("Chrome extension", destination: URL(string: "https://chromewebstore.google.com/detail/eoaibbkajcpedainbccbnfngjofhlapk")!)
                 }
                 Section("License") {
