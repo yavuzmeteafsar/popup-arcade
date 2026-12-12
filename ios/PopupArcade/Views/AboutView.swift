@@ -21,12 +21,12 @@ struct AboutView: View {
                     Toggle("Haptics", isOn: $haptics)
                 }
                 Section("Links") {
-                    Link("Source code", destination: URL(string: "https://github.com/yavuzmeteafsar/popup-arcade")!)
                     Link("Privacy policy", destination: URL(string: "https://yavuzmeteafsar.github.io/popup-arcade/privacy.html")!)
+                    Link("Support", destination: URL(string: "https://github.com/yavuzmeteafsar/popup-arcade/issues")!)
                     Link("Chrome extension", destination: URL(string: "https://chromewebstore.google.com/detail/eoaibbkajcpedainbccbnfngjofhlapk")!)
                 }
                 Section("License") {
-                    Text("Popup Arcade's source code is available to read on GitHub. All rights reserved. Noughtline's game logic is based on MIT-licensed work by Irmak Önder.")
+                    Text("© 2026 Yavuz Mete Afşar. All rights reserved. Noughtline's game logic is based on MIT-licensed work by Irmak Önder.")
                         .font(.footnote)
                 }
                 Section {
