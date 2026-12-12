@@ -1,10 +1,15 @@
 # Third-party notices
 
-Popup Arcade is licensed under GPL-3.0. Parts of it are based on the following MIT-licensed work.
+Popup Arcade is source-available under its own license (see [LICENSE](LICENSE)). The parts listed below are based on MIT-licensed work and remain under the MIT License.
 
 ## tic-tac-toe-minimax
 
 Noughtline's board rules, minimax opponent, random opponent and scoring idea are ported from [irmakonder/tic-tac-toe-minimax](https://github.com/irmakonder/tic-tac-toe-minimax) by Irmak Önder.
+
+These parts remain under the MIT License:
+
+- `games/noughtline.js`: `LINES`, `findWin`, `minimax`, `bestMoves`, `chooseMove`, `RANDOM_CHANCE` and `POINTS`
+- `ios/ArcadeKit/Sources/ArcadeKit/Games/Noughtline.swift`: `lines`, `findWin`, `minimax`, `bestMoves`, `chooseMove`, `randomChance` and `points`
 
 ```
 MIT License

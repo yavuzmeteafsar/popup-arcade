@@ -13,7 +13,7 @@
 <p align="center">
   <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-111111">
   <img alt="Manifest V3" src="https://img.shields.io/badge/manifest-v3-111111">
-  <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-111111">
+  <img alt="License" src="https://img.shields.io/badge/license-source--available-111111">
 </p>
 
 <p align="center">
@@ -141,6 +141,10 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-The source code is licensed under the [GNU General Public License v3.0](LICENSE). Third-party code and its licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Popup Arcade is source available, not open source. You can read the code and learn from it, but all rights are reserved: copying it into other work, redistributing it or publishing builds needs written permission. See [LICENSE](LICENSE).
 
-The name "Popup Arcade", the game names and the Popup Arcade logo are not covered by this license. Forks and derivative works must use their own name and logo.
+Noughtline's game logic is adapted from Irmak Önder's [tic-tac-toe-minimax](https://github.com/irmakonder/tic-tac-toe-minimax). Those parts, in `games/noughtline.js` and `ios/ArcadeKit/Sources/ArcadeKit/Games/Noughtline.swift`, remain under the MIT License, with its copyright notice kept in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Versions published before December 12, 2026 were released under the GNU General Public License v3.0, and copies obtained under that license remain under it.
+
+The Popup Arcade name, logo, icons and game names are reserved. See [TRADEMARKS.md](TRADEMARKS.md).

@@ -26,7 +26,7 @@ struct AboutView: View {
                     Link("Chrome extension", destination: URL(string: "https://chromewebstore.google.com/detail/eoaibbkajcpedainbccbnfngjofhlapk")!)
                 }
                 Section("License") {
-                    Text("Popup Arcade is free software under the GNU General Public License v3.0. The name, game names and logo are not covered by the license.")
+                    Text("Popup Arcade's source code is available to read on GitHub. All rights reserved. Noughtline's game logic is based on MIT-licensed work by Irmak Önder.")
                         .font(.footnote)
                 }
                 Section {
