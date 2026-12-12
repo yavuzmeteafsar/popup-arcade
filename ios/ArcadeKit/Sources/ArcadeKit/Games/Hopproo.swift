@@ -8,7 +8,7 @@ public final class Hopproo: ArcadeGame {
         controls: "Tap or hold left to duck · Tap right to hop"
     )
 
-    public let width: Double = 360
+    public private(set) var width: Double = 360
     public let height: Double = 300
     public var buttons: [GameButton] { [] }
 
@@ -185,7 +185,7 @@ public final class Hopproo: ArcadeGame {
         vy = 0
         obstacles = []
         clouds = (0..<3).map { i in Cloud(x: 80 + Double(i) * 140, y: rng.double(24, 110)) }
-        pebbles = (0..<14).map { _ in
+        pebbles = (0..<24).map { _ in
             Pebble(x: rng.double(0, width), y: Self.groundY + rng.double(4, 14), w: rng.double(2, 6))
         }
         speed = Self.startSpeed
@@ -194,6 +194,20 @@ public final class Hopproo: ArcadeGame {
         nextSpawn = 300
         record = false
         scores.setScore(0)
+    }
+
+    public var usesSidePanels: Bool { false }
+
+    public func applyLayout(_ layout: GameLayout) {
+        let next = layout.wide ? min(680, max(360, (height * layout.aspect).rounded())) : 360
+        guard next != width else { return }
+        let old = width
+        width = next
+        if next > old {
+            for i in pebbles.indices {
+                pebbles[i].x = rng.double(0, next)
+            }
+        }
     }
 
     var onGround: Bool { lift == 0 }

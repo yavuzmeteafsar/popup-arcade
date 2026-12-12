@@ -402,3 +402,32 @@ final class PingpixTests: XCTestCase {
         XCTAssertEqual(game.livesLeft, 0)
     }
 }
+
+final class LayoutTests: XCTestCase {
+    func testPolyfallMovesPanelsToTheSidesWhenWide() {
+        let game = Polyfall(scores: MemoryScores(info: Polyfall.info), rng: GameRandom(seed: 12))
+        XCTAssertNil(game.sideSize(.leading))
+        game.applyLayout(GameLayout(wide: true, aspect: 1.6))
+        XCTAssertEqual(game.width, 292)
+        XCTAssertEqual(game.height, 292)
+        XCTAssertEqual(game.sideSize(.leading), SideSize(width: 100, height: 150))
+        XCTAssertEqual(game.sideSize(.trailing), SideSize(width: 100, height: 150))
+        var side = PixelCanvas(width: 100, height: 150)
+        game.renderSide(.leading, into: &side, now: 0)
+        XCTAssertFalse(side.ops.isEmpty)
+        game.applyLayout(GameLayout(wide: false, aspect: 0.7))
+        XCTAssertEqual(game.height, 400)
+        XCTAssertNil(game.sideSize(.trailing))
+    }
+
+    func testHopprooStretchesToTheWindowWithoutSidePanels() {
+        let game = Hopproo(scores: MemoryScores(info: Hopproo.info), rng: GameRandom(seed: 13))
+        XCTAssertFalse(game.usesSidePanels)
+        game.applyLayout(GameLayout(wide: true, aspect: 2))
+        XCTAssertEqual(game.width, 600)
+        game.applyLayout(GameLayout(wide: true, aspect: 5))
+        XCTAssertEqual(game.width, 680)
+        game.applyLayout(GameLayout(wide: false, aspect: 0.6))
+        XCTAssertEqual(game.width, 360)
+    }
+}

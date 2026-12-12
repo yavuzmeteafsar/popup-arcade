@@ -6,6 +6,9 @@ import ArcadeKit
 final class GameRunner {
     let game: ArcadeGame
     @ObservationIgnored private(set) var canvas: PixelCanvas
+    @ObservationIgnored private(set) var sides: [GameSide: PixelCanvas] = [:]
+    @ObservationIgnored private var layout: GameLayout?
+    private(set) var layoutVersion = 0
     private(set) var frame = 0
     private(set) var buttons: [GameButton]
 
@@ -63,8 +66,31 @@ final class GameRunner {
         redraw(now: now)
     }
 
+    func apply(_ next: GameLayout) {
+        guard next != layout else { return }
+        layout = next
+        game.applyLayout(next)
+        layoutVersion &+= 1
+        redraw(now: CACurrentMediaTime())
+    }
+
     private func redraw(now: CFTimeInterval) {
+        if canvas.width != game.width || canvas.height != game.height {
+            canvas = PixelCanvas(width: game.width, height: game.height)
+        }
         game.render(into: &canvas, now: now)
+        for side in GameSide.allCases {
+            if let size = game.sideSize(side) {
+                var sideCanvas = sides[side] ?? PixelCanvas(width: size.width, height: size.height)
+                if sideCanvas.width != size.width || sideCanvas.height != size.height {
+                    sideCanvas = PixelCanvas(width: size.width, height: size.height)
+                }
+                game.renderSide(side, into: &sideCanvas, now: now)
+                sides[side] = sideCanvas
+            } else if sides[side] != nil {
+                sides[side] = nil
+            }
+        }
         frame &+= 1
         let current = game.buttons
         if current != buttons { buttons = current }

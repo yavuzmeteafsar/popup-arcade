@@ -8,8 +8,11 @@ public final class Polyfall: ArcadeGame {
         controls: "Tap to rotate · Drag to move · Drag down to drop faster · Flick down to drop · Flick up to hold"
     )
 
-    public let width: Double = 300
-    public let height: Double = 400
+    public private(set) var width: Double = 300
+    public private(set) var height: Double = 400
+    private(set) var wide = false
+    private var boardX: Double = 10
+    private var boardY: Double = 108
 
     public var buttons: [GameButton] {
         [
@@ -59,8 +62,6 @@ public final class Polyfall: ArcadeGame {
     static let rows = 14
     static let hidden = 3
     static let cell: Double = 20
-    static let boardX: Double = 10
-    static let boardY: Double = 108
     static let leftCX: Double = 50
     static let rightCX: Double = 250
     static let previewCell: Double = 12
@@ -499,7 +500,7 @@ public final class Polyfall: ArcadeGame {
 
     private func drawPiece(_ c: inout PixelCanvas, _ p: Piece, y: Int, pattern: PixelGrid) {
         for (cx, cy) in cellsOf(p.type, p.rot, p.x, y) where cy >= Self.hidden {
-            drawCell(&c, Self.boardX + Double(cx) * Self.cell, Self.boardY + Double(cy - Self.hidden) * Self.cell, pattern)
+            drawCell(&c, boardX + Double(cx) * Self.cell, boardY + Double(cy - Self.hidden) * Self.cell, pattern)
         }
     }
 
@@ -543,26 +544,26 @@ public final class Polyfall: ArcadeGame {
         c.ink = .faint
         for r in 0..<Self.rows {
             for col in 0..<Self.cols {
-                c.fillRect(Self.boardX + Double(col) * Self.cell + 9, Self.boardY + Double(r) * Self.cell + 9, 2, 2)
+                c.fillRect(boardX + Double(col) * Self.cell + 9, boardY + Double(r) * Self.cell + 9, 2, 2)
             }
         }
         c.ink = .ink
-        c.strokeRect(Self.boardX - 3, Self.boardY - 3, Double(Self.cols) * Self.cell + 6, Double(Self.rows) * Self.cell + 6)
+        c.strokeRect(boardX - 3, boardY - 3, Double(Self.cols) * Self.cell + 6, Double(Self.rows) * Self.cell + 6)
 
         let dim = phase == .over
         for r in Self.hidden..<(Self.rows + Self.hidden) {
-            let py = Self.boardY + Double(r - Self.hidden) * Self.cell
+            let py = boardY + Double(r - Self.hidden) * Self.cell
             if let clearing, clearing.rows.contains(r) {
                 if Int(clearing.t * 1000 / 60) % 2 == 0 {
                     c.ink = .ink
-                    c.fillRect(Self.boardX + 1, py + 1, Double(Self.cols) * Self.cell - 2, Self.cell - 2)
+                    c.fillRect(boardX + 1, py + 1, Double(Self.cols) * Self.cell - 2, Self.cell - 2)
                 }
                 continue
             }
             c.ink = dim ? .soft : .ink
             for col in 0..<Self.cols {
                 if let type = board[r][col] {
-                    drawCell(&c, Self.boardX + Double(col) * Self.cell, py, Self.pattern(for: type))
+                    drawCell(&c, boardX + Double(col) * Self.cell, py, Self.pattern(for: type))
                 }
             }
         }
@@ -575,14 +576,53 @@ public final class Polyfall: ArcadeGame {
         c.ink = .ink
     }
 
+    public func applyLayout(_ layout: GameLayout) {
+        guard layout.wide != wide else { return }
+        wide = layout.wide
+        if wide {
+            width = 292
+            height = 292
+            boardX = 6
+            boardY = 6
+        } else {
+            width = 300
+            height = 400
+            boardX = 10
+            boardY = 108
+        }
+    }
+
+    public func sideSize(_ side: GameSide) -> SideSize? {
+        wide ? SideSize(width: 100, height: 150) : nil
+    }
+
+    public func renderSide(_ side: GameSide, into c: inout PixelCanvas, now: Double) {
+        c.clear()
+        guard wide else { return }
+        switch side {
+        case .leading:
+            drawPanel(&c, cx: 50, label: "Hold", type: holdType, dim: !canHold)
+            c.ink = .ink
+            c.drawText("Level", 50, 104, scale: 2)
+            c.drawText(String(level), 50, 120, scale: 3)
+        case .trailing:
+            drawPanel(&c, cx: 50, label: "Next", type: nextType, dim: false)
+            c.ink = .ink
+            c.drawText("Lines", 50, 104, scale: 2)
+            c.drawText(String(lines), 50, 120, scale: 3)
+        }
+    }
+
     public func render(into c: inout PixelCanvas, now: Double) {
         c.clear()
         drawBoard(&c)
-        drawPanel(&c, cx: Self.leftCX, label: "Hold", type: holdType, dim: !canHold)
-        drawStats(&c)
-        drawPanel(&c, cx: Self.rightCX, label: "Next", type: nextType, dim: false)
+        if !wide {
+            drawPanel(&c, cx: Self.leftCX, label: "Hold", type: holdType, dim: !canHold)
+            drawStats(&c)
+            drawPanel(&c, cx: Self.rightCX, label: "Next", type: nextType, dim: false)
+        }
 
-        let top: Double = 180
+        let top: Double = wide ? 90 : 180
         switch phase {
         case .ready:
             c.drawMessage(centerX: width / 2, top: top, title: "Polyfall", lines: [MessageLine("Tap to start", blink: true)], time: now)

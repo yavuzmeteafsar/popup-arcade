@@ -21,6 +21,72 @@ struct FitRect {
     }
 }
 
+enum PixelPainter {
+    static func paint(_ ops: [DrawOp], in context: inout GraphicsContext, fit: FitRect, content: CGSize, palette: Palette, pixel: CGFloat) {
+        func snap(_ value: CGFloat) -> CGFloat {
+            (value * pixel).rounded() / pixel
+        }
+        let bounds = CGRect(
+            x: snap(fit.origin.x),
+            y: snap(fit.origin.y),
+            width: snap(content.width * fit.scale),
+            height: snap(content.height * fit.scale)
+        )
+        context.clip(to: Path(bounds))
+        var path = Path()
+        var currentInk: Ink?
+        for op in ops {
+            if op.ink != currentInk {
+                if let ink = currentInk {
+                    context.fill(path, with: .color(palette.color(ink)))
+                }
+                path = Path()
+                currentInk = op.ink
+            }
+            let x0 = snap(fit.origin.x + CGFloat(op.x) * fit.scale)
+            let y0 = snap(fit.origin.y + CGFloat(op.y) * fit.scale)
+            let x1 = snap(fit.origin.x + CGFloat(op.x + op.width) * fit.scale)
+            let y1 = snap(fit.origin.y + CGFloat(op.y + op.height) * fit.scale)
+            if x1 > x0 && y1 > y0 {
+                path.addRect(CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0))
+            }
+        }
+        if let ink = currentInk {
+            context.fill(path, with: .color(palette.color(ink)))
+        }
+    }
+}
+
+struct SideCanvasView: View {
+    let runner: GameRunner
+    let side: GameSide
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.displayScale) private var displayScale
+
+    init(runner: GameRunner, side: GameSide) {
+        self.runner = runner
+        self.side = side
+    }
+
+    var body: some View {
+        let tick = runner.frame
+        if let canvas = runner.sides[side] {
+            let palette = Palette.current(scheme)
+            let content = CGSize(width: canvas.width, height: canvas.height)
+            let pixel = max(displayScale, 1)
+            let ops = canvas.ops
+            Canvas(rendersAsynchronously: false) { context, size in
+                _ = tick
+                let fit = FitRect(container: size, content: content, pixel: pixel)
+                PixelPainter.paint(ops, in: &context, fit: fit, content: content, palette: palette, pixel: pixel)
+            }
+            .aspectRatio(content.width / content.height, contentMode: .fit)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
 struct GameCanvasView: View {
     let runner: GameRunner
     let title: String
@@ -46,30 +112,7 @@ struct GameCanvasView: View {
             let fit = FitRect(container: geo.size, content: content, pixel: pixel)
             Canvas(rendersAsynchronously: false) { context, _ in
                 _ = tick
-                func snap(_ value: CGFloat) -> CGFloat {
-                    (value * pixel).rounded() / pixel
-                }
-                var path = Path()
-                var currentInk: Ink?
-                for op in ops {
-                    if op.ink != currentInk {
-                        if let ink = currentInk {
-                            context.fill(path, with: .color(palette.color(ink)))
-                        }
-                        path = Path()
-                        currentInk = op.ink
-                    }
-                    let x0 = snap(fit.origin.x + CGFloat(op.x) * fit.scale)
-                    let y0 = snap(fit.origin.y + CGFloat(op.y) * fit.scale)
-                    let x1 = snap(fit.origin.x + CGFloat(op.x + op.width) * fit.scale)
-                    let y1 = snap(fit.origin.y + CGFloat(op.y + op.height) * fit.scale)
-                    if x1 > x0 && y1 > y0 {
-                        path.addRect(CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0))
-                    }
-                }
-                if let ink = currentInk {
-                    context.fill(path, with: .color(palette.color(ink)))
-                }
+                PixelPainter.paint(ops, in: &context, fit: fit, content: content, palette: palette, pixel: pixel)
             }
             .contentShape(Rectangle())
             .gesture(

@@ -9,36 +9,42 @@ struct MenuView: View {
 
     init() {}
 
-    private let columns = [GridItem(.adaptive(minimum: 160, maximum: 260), spacing: 12)]
+    private func columns(large: Bool) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: large ? 20 : 12), count: large ? 3 : 2)
+    }
 
     var body: some View {
         let palette = Palette.current(scheme)
         NavigationStack(path: $path) {
-            ScrollView {
-                VStack(spacing: 28) {
-                    HeroView()
-                        .padding(.top, 24)
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(Catalog.games) { entry in
-                            NavigationLink(value: entry.id) {
-                                GameCard(info: entry.info, best: store.bestLabel(for: entry.info))
+            GeometryReader { geo in
+                let large = geo.size.width >= 700
+                ScrollView {
+                    VStack(spacing: large ? 36 : 28) {
+                        HeroView(large: large)
+                            .padding(.top, 24)
+                        LazyVGrid(columns: columns(large: large), spacing: large ? 20 : 12) {
+                            ForEach(Catalog.games) { entry in
+                                NavigationLink(value: entry.id) {
+                                    GameCard(info: entry.info, best: store.bestLabel(for: entry.info), large: large)
+                                }
+                                .buttonStyle(CardButtonStyle())
                             }
-                            .buttonStyle(CardButtonStyle())
                         }
+                        PixelText("More games coming", scale: large ? 3 : 2)
+                            .foregroundStyle(palette.soft)
+                        Button {
+                            showingAbout = true
+                        } label: {
+                            PixelText("About", scale: large ? 3 : 2)
+                        }
+                        .buttonStyle(PixelButtonStyle())
+                        .padding(.bottom, 24)
                     }
-                    PixelText("More games coming", scale: 2)
-                        .foregroundStyle(palette.soft)
-                    Button {
-                        showingAbout = true
-                    } label: {
-                        PixelText("About", scale: 2)
-                    }
-                    .buttonStyle(PixelButtonStyle())
-                    .padding(.bottom, 24)
+                    .frame(maxWidth: large ? 900 : .infinity)
+                    .padding(.horizontal, large ? 32 : 16)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: geo.size.height)
                 }
-                .frame(maxWidth: 1200)
-                .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity)
             }
             .foregroundStyle(palette.ink)
             .background(palette.bg.ignoresSafeArea())
@@ -58,18 +64,19 @@ struct MenuView: View {
 private struct GameCard: View {
     let info: GameInfo
     let best: String
+    let large: Bool
 
     var body: some View {
-        VStack(spacing: 10) {
-            PixelIcon(name: info.icon, scale: 3)
-            PixelText(info.name, scale: 2)
+        VStack(spacing: large ? 16 : 10) {
+            PixelIcon(name: info.icon, scale: large ? 5 : 3)
+            PixelText(info.name, scale: large ? 3 : 2)
             Text(best)
-                .font(.caption.monospaced())
+                .font(large ? .body.monospaced() : .caption.monospaced())
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .opacity(0.7)
         }
-        .frame(maxWidth: .infinity, minHeight: 150)
+        .frame(maxWidth: .infinity, minHeight: large ? 230 : 150)
         .padding(.vertical, 12)
         .padding(.horizontal, 8)
         .accessibilityElement(children: .ignore)
@@ -92,6 +99,7 @@ private struct CardButtonStyle: ButtonStyle {
 }
 
 private struct HeroView: View {
+    let large: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var twinkle = false
 
@@ -112,7 +120,7 @@ private struct HeroView: View {
 
     var body: some View {
         ZStack {
-            PixelGridView(grid: Pixels.wordmarkStacked, scale: 3)
+            PixelGridView(grid: Pixels.wordmarkStacked, scale: large ? 4 : 3)
                 .accessibilityElement()
                 .accessibilityLabel("Popup Arcade")
                 .accessibilityAddTraits(.isHeader)
@@ -124,7 +132,7 @@ private struct HeroView: View {
                 column(mirrored: true)
             }
         }
-        .frame(height: 190)
+        .frame(height: large ? 240 : 190)
         .onAppear {
             guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) {

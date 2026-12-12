@@ -15,12 +15,22 @@ struct GameScreen: View {
         self.entry = entry
     }
 
-    static let sidebarWidth: CGFloat = 260
+    private struct Arrangement: Equatable {
+        let wide: Bool
+        let sides: Bool
+        let panel: CGFloat
+        let layout: GameLayout
+    }
 
-    private func usesSidebar(_ size: CGSize, game: ArcadeGame) -> Bool {
-        let canvasHeight = max(1, size.height - 24)
-        let canvasWidth = canvasHeight * game.width / game.height
-        return size.width - canvasWidth >= Self.sidebarWidth + 40 && size.width >= 600
+    private func arrangement(_ size: CGSize, game: ArcadeGame) -> Arrangement {
+        let wide = size.width > size.height
+        if wide && game.usesSidePanels {
+            let panel = min(240, max(150, size.width * 0.2))
+            let aspect = Double(max(1, size.width - panel * 2) / max(1, size.height))
+            return Arrangement(wide: true, sides: true, panel: panel, layout: GameLayout(wide: true, aspect: aspect))
+        }
+        let aspect = Double(max(1, size.width - 24) / max(1, size.height - 130))
+        return Arrangement(wide: wide, sides: false, panel: 0, layout: GameLayout(wide: wide, aspect: aspect))
     }
 
     var body: some View {
@@ -29,34 +39,46 @@ struct GameScreen: View {
             header
             if let runner, let session {
                 GeometryReader { geo in
-                    if usesSidebar(geo.size, game: runner.game) {
-                        HStack(spacing: 0) {
-                            GameCanvasView(runner: runner, title: entry.info.name)
-                                .padding(12)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            VStack(alignment: .leading, spacing: 24) {
-                                ScoreBar(info: entry.info, session: session, vertical: true)
-                                controls(runner, alignment: .leading)
-                                Spacer(minLength: 0)
+                    let plan = arrangement(geo.size, game: runner.game)
+                    Group {
+                        if plan.sides {
+                            HStack(alignment: .top, spacing: 0) {
+                                VStack(alignment: .leading, spacing: 24) {
+                                    ScoreBar(info: entry.info, session: session, vertical: true)
+                                    SideCanvasView(runner: runner, side: .leading)
+                                    Spacer(minLength: 0)
+                                }
+                                .frame(width: plan.panel, alignment: .leading)
+                                .padding(.leading, 24)
+                                .padding(.vertical, 24)
+                                GameCanvasView(runner: runner, title: entry.info.name)
+                                    .padding(12)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                VStack(alignment: .leading, spacing: 24) {
+                                    SideCanvasView(runner: runner, side: .trailing)
+                                    controls(runner, alignment: .leading)
+                                    Spacer(minLength: 0)
+                                }
+                                .frame(width: plan.panel, alignment: .leading)
+                                .padding(.trailing, 24)
+                                .padding(.vertical, 24)
                             }
-                            .frame(width: Self.sidebarWidth, alignment: .leading)
-                            .padding(.vertical, 24)
-                            .padding(.trailing, 24)
+                        } else {
+                            VStack(spacing: 0) {
+                                ScoreBar(info: entry.info, session: session, vertical: false)
+                                    .padding(.horizontal, 16)
+                                    .padding(.top, 8)
+                                GameCanvasView(runner: runner, title: entry.info.name)
+                                    .padding(12)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                controls(runner, alignment: .center)
+                                    .padding(.bottom, 12)
+                            }
                         }
-                        .frame(width: geo.size.width, height: geo.size.height)
-                    } else {
-                        VStack(spacing: 0) {
-                            ScoreBar(info: entry.info, session: session, vertical: false)
-                                .padding(.horizontal, 16)
-                                .padding(.top, 8)
-                            GameCanvasView(runner: runner, title: entry.info.name)
-                                .padding(12)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            controls(runner, alignment: .center)
-                                .padding(.bottom, 12)
-                        }
-                        .frame(width: geo.size.width, height: geo.size.height)
                     }
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .onAppear { runner.apply(plan.layout) }
+                    .onChange(of: plan) { _, next in runner.apply(next.layout) }
                 }
             } else {
                 Spacer()
@@ -104,6 +126,7 @@ struct GameScreen: View {
                 .accessibilityLabel("Back to games")
                 Spacer()
             }
+            .avoidingWindowControls()
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -169,5 +192,16 @@ private struct ScoreBar: View {
         }
         .accessibilityElement()
         .accessibilityLabel("\(label) \(value)")
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func avoidingWindowControls() -> some View {
+        if #available(iOS 26.0, *) {
+            containerCornerOffset(.leading, sizeToFit: true)
+        } else {
+            self
+        }
     }
 }

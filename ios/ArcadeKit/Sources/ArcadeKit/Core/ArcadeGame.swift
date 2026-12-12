@@ -102,15 +102,51 @@ public protocol ScoreSink: AnyObject {
     func flush()
 }
 
+public enum GameSide: Sendable, CaseIterable {
+    case leading
+    case trailing
+}
+
+public struct GameLayout: Sendable, Equatable {
+    public var wide: Bool
+    public var aspect: Double
+
+    public init(wide: Bool, aspect: Double) {
+        self.wide = wide
+        self.aspect = aspect
+    }
+}
+
+public struct SideSize: Sendable, Equatable {
+    public var width: Double
+    public var height: Double
+
+    public init(width: Double, height: Double) {
+        self.width = width
+        self.height = height
+    }
+}
+
 public protocol ArcadeGame: AnyObject {
     var width: Double { get }
     var height: Double { get }
     var buttons: [GameButton] { get }
+    var usesSidePanels: Bool { get }
+    func applyLayout(_ layout: GameLayout)
+    func sideSize(_ side: GameSide) -> SideSize?
+    func renderSide(_ side: GameSide, into canvas: inout PixelCanvas, now: Double)
     func tick(dt: Double, now: Double)
     func render(into canvas: inout PixelCanvas, now: Double)
     func handle(_ event: InputEvent, now: Double)
     func suspend(now: Double)
     func drainFeedback() -> [Feedback]
+}
+
+public extension ArcadeGame {
+    var usesSidePanels: Bool { true }
+    func applyLayout(_ layout: GameLayout) {}
+    func sideSize(_ side: GameSide) -> SideSize? { nil }
+    func renderSide(_ side: GameSide, into canvas: inout PixelCanvas, now: Double) {}
 }
 
 public final class FeedbackQueue {
