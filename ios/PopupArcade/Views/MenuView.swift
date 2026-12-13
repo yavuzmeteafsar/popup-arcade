@@ -30,8 +30,6 @@ struct MenuView: View {
                                 .buttonStyle(CardButtonStyle())
                             }
                         }
-                        PixelText("More games coming", scale: large ? 3 : 2)
-                            .foregroundStyle(palette.soft)
                         Button {
                             showingAbout = true
                         } label: {
