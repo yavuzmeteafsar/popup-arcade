@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  Tiny pixel-art arcade games that live in your Chrome toolbar.<br>
-  Click the icon, pick a game, beat your best.
+  Tiny pixel-art arcade games for your Chrome toolbar, iPhone and iPad.<br>
+  Pick a game, beat your best.
 </p>
 
 <p align="center">
@@ -18,6 +18,7 @@
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/eoaibbkajcpedainbccbnfngjofhlapk"><img alt="Available in the Chrome Web Store" src="https://img.shields.io/badge/Chrome_Web_Store-Install-111111?logo=googlechrome&logoColor=white&style=for-the-badge"></a>
+  <a href="https://apps.apple.com/app/popup-arcade/id6846833146"><img alt="Download on the App Store" src="https://img.shields.io/badge/App_Store-Download-111111?logo=apple&logoColor=white&style=for-the-badge"></a>
 </p>
 
 <p align="center">
@@ -83,6 +84,9 @@ Snake.
 
 ### Chrome Web Store
 Install Popup Arcade from the [Chrome Web Store](https://chromewebstore.google.com/detail/eoaibbkajcpedainbccbnfngjofhlapk), then pin it from the extensions menu and click the joystick icon.
+
+### iPhone and iPad
+Download Popup Arcade from the [App Store](https://apps.apple.com/app/popup-arcade/id6846833146). It is free, with no ads and no in-app purchases.
 
 ### From source
 1. Download or clone this repository
