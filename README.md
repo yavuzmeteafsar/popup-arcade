@@ -22,8 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/menu-light.png" alt="Popup Arcade menu in light mode" width="49%">
-  <img src="docs/screenshots/menu-dark.png" alt="Popup Arcade menu in dark mode" width="49%">
+  <img src="docs/cover.png" alt="Popup Arcade on Chrome, iPhone and iPad" width="100%">
 </p>
 
 ## Games
@@ -60,6 +59,29 @@ A paddle duel against a CPU that gets faster every time you score. Return the ba
 
 ### Coming soon
 Snake.
+
+## Chrome extension
+
+Click the joystick icon in the toolbar and pick a game in the popup. Light and dark mode follow your system setting.
+
+<p align="center">
+  <img src="docs/screenshots/menu-light.png" alt="Popup Arcade menu in light mode" width="49%">
+  <img src="docs/screenshots/menu-dark.png" alt="Popup Arcade menu in dark mode" width="49%">
+</p>
+
+## iPhone and iPad
+
+The same six games, rebuilt natively in SwiftUI with touch controls and haptic feedback. On iPad the app supports resizable windows.
+
+<p align="center">
+  <img src="docs/screenshots/ios/iphone-menu.png" alt="Popup Arcade menu on iPhone" width="30%">
+  <img src="docs/screenshots/ios/iphone-noughtline.png" alt="Noughtline on iPhone" width="30%">
+  <img src="docs/screenshots/ios/iphone-laneweave.png" alt="Laneweave on iPhone" width="30%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/ios/ipad-polyfall.png" alt="Polyfall on iPad" width="60%">
+</p>
 
 ## Controls
 
