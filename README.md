@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-111111">
-  <img alt="Manifest V3" src="https://img.shields.io/badge/manifest-v3-111111">
+  <img alt="Chrome extension 1.1.0" src="https://img.shields.io/badge/chrome-1.1.0-111111">
+  <img alt="iOS app 1.0.0" src="https://img.shields.io/badge/iOS-1.0.0-111111">
   <img alt="License" src="https://img.shields.io/badge/license-source--available-111111">
 </p>
 
@@ -58,7 +58,7 @@ A paddle duel against a CPU that gets faster every time you score. Return the ba
 <img src="docs/screenshots/pingpix.png" alt="Pingpix" width="640">
 
 ### Coming soon
-Snake.
+Snake. It already has a coming-soon card in the Chrome extension menu.
 
 ## Chrome extension
 
@@ -85,21 +85,23 @@ The same six games, rebuilt natively in SwiftUI with touch controls and haptic f
 
 ## Controls
 
-| Game | Controls | Score |
-| --- | --- | --- |
-| Hopproo | Space / ↑ hop, ↓ crouch (fast fall in the air) | Distance |
-| Polyfall | ← → move, ↑ / X rotate, Z rotate back, ↓ soft drop, Space hard drop, C hold, P pause | Points |
-| Flagfield | Click reveal, right-click / Shift+click flag, click a number to chord, R restart | Best time per difficulty |
-| Noughtline | Click or 1–9 place, arrows + Space, R restart streak | Streak points per difficulty |
-| Laneweave | ↑ / ↓ or W / S change lane, click above or below the car | Distance |
-| Pingpix | Mouse or ↑ / ↓ / W / S move, Space start | Points |
+| Game | Chrome | iPhone and iPad | Score |
+| --- | --- | --- | --- |
+| Hopproo | Space / ↑ hop, ↓ crouch (fast fall in the air) | Tap right to hop, tap or hold left to duck | Distance |
+| Polyfall | ← → move, ↑ / X rotate, Z rotate back, ↓ soft drop, Space hard drop, C hold, P pause | Tap to rotate, drag to move, drag down to drop faster, flick down to drop, flick up to hold | Points |
+| Flagfield | Click reveal, right-click / Shift+click flag, click a number to chord, R restart | Tap to reveal, touch and hold to flag, tap a number to clear around it | Best time per difficulty |
+| Noughtline | Click or 1–9 place, arrows + Space, R restart streak | Tap a square to place | Streak points per difficulty |
+| Laneweave | ↑ / ↓ or W / S change lane, click above or below the car | Tap left or right to change lane, or swipe | Distance |
+| Pingpix | Mouse or ↑ / ↓ / W / S move, Space start | Drag to move your paddle | Points |
 
 ## Features
 
 - Black and white pixel-art style, in light and dark mode
-- High scores saved locally with `chrome.storage.local`, nothing leaves your browser
-- Only the `storage` permission, no network access, no tracking ([privacy policy](PRIVACY.md))
-- Works offline
+- Free, with no ads, no accounts and no in-app purchases
+- High scores stay on your device and are never sent anywhere
+- No network requests and no tracking, so everything works offline ([privacy policy](PRIVACY.md))
+- The Chrome extension asks only for the `storage` permission; the iPhone and iPad app asks for none
+- Haptic feedback on iPhone, which you can turn off in the app
 - Respects reduced-motion settings
 
 ## Install
@@ -110,56 +112,11 @@ Install Popup Arcade from the [Chrome Web Store](https://chromewebstore.google.c
 ### iPhone and iPad
 Download Popup Arcade from the [App Store](https://apps.apple.com/app/popup-arcade/id6846833146). It is free, with no ads and no in-app purchases.
 
-### From source
-1. Download or clone this repository
-2. Open `chrome://extensions`
-3. Enable **Developer mode**
-4. Click **Load unpacked** and select the project folder
+## How it's built
 
-## Project structure
+The Chrome extension is plain JavaScript with no dependencies, and every game is drawn on a canvas. The iPhone and iPad app is a native SwiftUI rebuild of the same six games.
 
-```
-manifest.json
-popup.html / popup.css / popup.js   menu, score bar, game lifecycle
-core/registry.js                    games shown in the menu (+ coming soon cards)
-core/storage.js                     high scores in chrome.storage.local
-core/canvas-ui.js                   shared canvas palette, frames and message boxes
-core/pixels.js                      pixel font, logos, icons and decorations (single source)
-games/*.js                          one module per game
-tools/build-icons.mjs               generates icons/ and assets/ from core/pixels.js
-assets/                             wordmark PNGs (stacked / row, black / white)
-docs/                               README images
-```
-
-## Pixel art
-
-All pixel art lives in `core/pixels.js` as `#` / `.` grids. The popup renders them as SVG and the games draw them on canvas. After changing a grid, regenerate the PNG icons and wordmarks:
-
-```
-node tools/build-icons.mjs
-```
-
-## Adding a game
-
-Create `games/<name>.js` exporting:
-
-```js
-export default {
-  id: 'snake',
-  name: 'Snake',
-  icon: 'snake',
-  width: 600,
-  height: 400,
-  scoreOrder: 'desc',
-  controls: 'Arrow keys move',
-  start({ canvas, ctx, width, height }, api) {},
-  stop() {},
-};
-```
-
-Add a 16×16 grid with the same key to `ICONS` in `core/pixels.js`, then add the game to `games` in `core/registry.js` (and remove it from `upcoming`).
-
-`api` provides `setScore(value)`, `submit(value)` (returns `true` on a new high score), `getHigh()`, `setMode(mode)` for per-mode records and `flush()` to save immediately. Set `scoreOrder: 'asc'` when lower is better, `format(value)` for custom display and `modes: [{ id, label }]` to show per-mode bests on the menu card.
+All pixel art, from the logo and icons to the pixel font, is stored as `#` / `.` grids in a single file, `core/pixels.js`. The extension draws these grids directly, and the iOS app uses Swift code generated from the same file, so both versions always look the same.
 
 ## Changelog
 
@@ -167,10 +124,25 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-Popup Arcade is source available, not open source. You can read the code and learn from it, but all rights are reserved: copying it into other work, redistributing it or publishing builds needs written permission. See [LICENSE](LICENSE).
+Popup Arcade is **source available, not open source**. The code is public so that you can read it, and nothing more.
 
-Noughtline's game logic is adapted from Irmak Önder's [tic-tac-toe-minimax](https://github.com/irmakonder/tic-tac-toe-minimax). Those parts, in `games/noughtline.js` and `ios/ArcadeKit/Sources/ArcadeKit/Games/Noughtline.swift`, remain under the MIT License, with its copyright notice kept in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+You can:
 
-Versions published before December 12, 2026 were released under the GNU General Public License v3.0, and copies obtained under that license remain under it.
+- read the code on GitHub
+- download or clone a copy, only to read it
+- fork the repository on GitHub, as GitHub's Terms of Service allow
 
-The Popup Arcade name, logo, icons and game names are reserved. See [TRADEMARKS.md](TRADEMARKS.md).
+You can't, without written permission:
+
+- run, install or build the code from source, including loading the extension unpacked in Chrome or building the iOS app in Xcode
+- change the code, or copy any part of it into another project
+- publish, share, sell or upload the code or any build of it to an app store, extension store or download site
+
+To play Popup Arcade, install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/eoaibbkajcpedainbccbnfngjofhlapk) or the [App Store](https://apps.apple.com/app/popup-arcade/id6846833146). To ask for permission, [open an issue](https://github.com/yavuzmeteafsar/popup-arcade/issues).
+
+Exceptions:
+
+- Noughtline's game logic is adapted from Irmak Önder's [tic-tac-toe-minimax](https://github.com/irmakonder/tic-tac-toe-minimax). Those parts, in `games/noughtline.js` and `ios/ArcadeKit/Sources/ArcadeKit/Games/Noughtline.swift`, remain under the MIT License, with its copyright notice kept in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Versions published before December 12, 2026 were released under the GNU General Public License v3.0, and copies obtained under that license remain under it.
+
+The Popup Arcade name, logo, icons and game names are reserved. See [TRADEMARKS.md](TRADEMARKS.md). The full terms are in [LICENSE](LICENSE).

@@ -4,9 +4,9 @@
 
 ## English
 
-_Last updated: December 12, 2026_
+_Last updated: December 16, 2026_
 
-Popup Arcade is a free collection of small offline games by Yavuz Mete Afşar, available as a Chrome extension and an iPhone app. This policy explains what happens to your information when you play.
+Popup Arcade is a free collection of small offline games by Yavuz Mete Afşar, available as a Chrome extension and an iPhone and iPad app. This policy explains what happens to your information when you play.
 
 ### Short version
 
@@ -17,7 +17,7 @@ Popup Arcade does not collect, store, share or sell any personal data. Nothing y
 To remember your progress, Popup Arcade saves a small amount of information on your own device only:
 
 - **Chrome extension:** your high scores and best times, saved with `chrome.storage.local` inside your browser profile.
-- **iPhone app:** your high scores and best times, and whether haptics are turned on.
+- **iPhone and iPad app:** your high scores and best times, and whether haptics are turned on.
 
 This information never leaves your device and is not sent to the developer or anyone else. Uninstalling the extension or deleting the app removes it.
 
@@ -32,11 +32,11 @@ This information never leaves your device and is not sent to the developer or an
 
 ### Network access
 
-Popup Arcade makes no network requests. All games and assets are bundled and work offline. Links in the iPhone app's About screen, such as this policy, open in your browser only when you tap them.
+Popup Arcade makes no network requests. All games and assets are bundled and work offline. Links in the iPhone and iPad app's About screen, such as this policy, open in your browser only when you tap them.
 
 ### Permissions
 
-The Chrome extension asks only for the `storage` permission, used to save high scores locally. The iPhone app asks for no permissions.
+The Chrome extension asks only for the `storage` permission, used to save high scores locally. The iPhone and iPad app asks for no permissions.
 
 ### Children
 
@@ -52,9 +52,9 @@ Questions about this policy can be asked by opening an issue at https://github.c
 
 ## Türkçe
 
-_Son güncelleme: 12 Aralık 2026_
+_Son güncelleme: 16 Aralık 2026_
 
-Popup Arcade, Yavuz Mete Afşar tarafından geliştirilen, Chrome eklentisi ve iPhone uygulaması olarak sunulan ücretsiz, internetsiz küçük oyunlardan oluşan bir koleksiyondur. Bu metin, oynarken bilgilerine ne olduğunu açıklar.
+Popup Arcade, Yavuz Mete Afşar tarafından geliştirilen, Chrome eklentisi ile iPhone ve iPad uygulaması olarak sunulan ücretsiz, internetsiz küçük oyunlardan oluşan bir koleksiyondur. Bu metin, oynarken bilgilerine ne olduğunu açıklar.
 
 ### Kısaca
 
@@ -65,7 +65,7 @@ Popup Arcade hiçbir kişisel veriyi toplamaz, saklamaz, paylaşmaz ve satmaz. O
 İlerlemeni hatırlamak için Popup Arcade yalnızca kendi cihazında az miktarda bilgi saklar:
 
 - **Chrome eklentisi:** rekorların ve en iyi sürelerin, tarayıcı profilinin içinde `chrome.storage.local` ile saklanır.
-- **iPhone uygulaması:** rekorların, en iyi sürelerin ve titreşimin açık olup olmadığı.
+- **iPhone ve iPad uygulaması:** rekorların, en iyi sürelerin ve titreşimin açık olup olmadığı.
 
 Bu bilgiler cihazından hiç çıkmaz; geliştiriciye ya da başka birine gönderilmez. Eklentiyi kaldırmak ya da uygulamayı silmek hepsini siler.
 
@@ -80,11 +80,11 @@ Bu bilgiler cihazından hiç çıkmaz; geliştiriciye ya da başka birine gönde
 
 ### İnternet erişimi
 
-Popup Arcade hiçbir ağ isteği yapmaz. Tüm oyunlar ve görseller uygulamanın içindedir ve internetsiz çalışır. iPhone uygulamasının Hakkında ekranındaki linkler, örneğin bu politika, yalnızca sen dokunduğunda tarayıcında açılır.
+Popup Arcade hiçbir ağ isteği yapmaz. Tüm oyunlar ve görseller uygulamanın içindedir ve internetsiz çalışır. iPhone ve iPad uygulamasının Hakkında ekranındaki linkler, örneğin bu politika, yalnızca sen dokunduğunda tarayıcında açılır.
 
 ### İzinler
 
-Chrome eklentisi yalnızca rekorları cihazda saklamak için `storage` iznini ister. iPhone uygulaması hiçbir izin istemez.
+Chrome eklentisi yalnızca rekorları cihazda saklamak için `storage` iznini ister. iPhone ve iPad uygulaması hiçbir izin istemez.
 
 Kişisel veri işlenmediği için 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında bir veri işleme faaliyeti bulunmamaktadır.
 

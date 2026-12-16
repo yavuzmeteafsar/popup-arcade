@@ -1,6 +1,16 @@
 # Changelog
 
-## 1.1.0 — 2026-12-12
+## iOS 1.0.0 — 2026-12-16
+
+First release of the iPhone and iPad app on the App Store.
+
+- The six games rebuilt natively in SwiftUI: Hopproo, Polyfall, Flagfield, Noughtline, Laneweave and Pingpix.
+- Touch controls for every game, and haptic feedback that can be turned off.
+- iPhone in portrait; iPad in every orientation, with resizable windows.
+- The same pixel art as the extension, generated from `core/pixels.js`.
+- No network requests and no permissions. High scores are saved on the device.
+
+## Chrome 1.1.0 — 2026-12-12
 
 Three new games, six in total.
 
@@ -13,7 +23,7 @@ Three new games, six in total.
 - New menu icons for the three games, `+` added to the pixel font.
 - Coming soon: Snake.
 
-## 1.0.0 — 2026-11-19
+## Chrome 1.0.0 — 2026-11-19
 
 First release.
 

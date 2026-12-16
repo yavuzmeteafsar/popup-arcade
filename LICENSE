@@ -6,17 +6,22 @@ and learn from it. It is not open source.
 
 You may:
   - view and read the source code;
-  - clone or download a copy for your own private study;
+  - clone or download a copy, only to read it;
   - use GitHub's built-in features, such as forking, as allowed by
     GitHub's Terms of Service.
 
 You may not, without prior written permission from the copyright holder:
-  - copy, modify, merge or translate the code, in whole or in part,
-    into another work;
-  - publish, distribute, sublicense or sell the code or any work based
-    on it;
-  - build and distribute the Chrome extension or the iPhone app, or
-    upload them to any app store, extension store or download site.
+  - run, install, compile or build the code, in whole or in part,
+    including loading the Chrome extension unpacked or building the
+    iPhone and iPad app, even for your own personal use;
+  - modify, merge or translate the code, in whole or in part, or copy
+    any part of it into another work;
+  - publish, distribute, sublicense or sell the code, any build of it
+    or any work based on it, or upload them to any app store,
+    extension store or download site.
+
+To play Popup Arcade, install it from the Chrome Web Store or the
+App Store.
 
 Exception: the game logic of Noughtline (the board rules, win check,
 minimax opponent, random opponent and scoring idea) is adapted from
