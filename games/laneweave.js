@@ -1,5 +1,7 @@
 import { drawGrid } from '../core/pixels.js';
 import { palette, drawMessage } from '../core/canvas-ui.js';
+import { nextFrame, now } from '../core/clock.js';
+import { px } from '../core/i18n.js';
 
 const WIDTH = 600;
 const HEIGHT = 260;
@@ -159,7 +161,7 @@ function createLaneweave({ canvas, ctx }, api) {
 
     if (traffic.some(hits)) {
       state = 'over';
-      overAt = performance.now();
+      overAt = now();
       api.flush();
     }
   }
@@ -187,12 +189,12 @@ function createLaneweave({ canvas, ctx }, api) {
 
     const box = (title, lines) => drawMessage(ctx, colors, { cx: WIDTH / 2, top: 70, title, lines, t });
     if (state === 'ready') {
-      box('Laneweave', [{ text: 'Press space to start', blink: true }]);
+      box('Laneweave', [{ text: px('spaceToStart'), blink: true }]);
     } else if (state === 'over') {
       const lines = [];
-      if (record) lines.push({ text: 'New high score!', blink: true });
-      lines.push({ text: 'Space to restart' });
-      box('Crash', lines);
+      if (record) lines.push({ text: px('newHighScore'), blink: true });
+      lines.push({ text: px('spaceToRestart') });
+      box(px('crash'), lines);
     }
   }
 
@@ -201,12 +203,12 @@ function createLaneweave({ canvas, ctx }, api) {
     last = t;
     if (state === 'running') update(dt);
     draw(t);
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
   }
 
   function start() {
     if (state === 'running') return;
-    if (state === 'over' && performance.now() - overAt < RESTART_DELAY) return;
+    if (state === 'over' && now() - overAt < RESTART_DELAY) return;
     reset();
     state = 'running';
   }
@@ -238,9 +240,10 @@ function createLaneweave({ canvas, ctx }, api) {
   reset();
   window.addEventListener('keydown', onKeyDown);
   canvas.addEventListener('pointerdown', onPointerDown);
-  raf = requestAnimationFrame(frame);
+  raf = nextFrame(frame);
 
   return {
+    isRunning: () => state === 'running',
     destroy() {
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKeyDown);
@@ -257,11 +260,26 @@ export default {
   icon: 'laneweave',
   width: WIDTH,
   height: HEIGHT,
-  controls: '↑ / ↓ or W / S change lane · Click above or below the car',
+  guide: {
+    goal: ['Weave through the gap in each wave of traffic.', 'Her trafik dalgasındaki boşluktan geç.'],
+    hints: [
+      {
+        keys: ['up', 'down'],
+        label: ['Change lane', 'Şerit değiştir'],
+        detail: ['↑ and ↓ to change lane, W and S also work', 'Şerit değiştirmek için ↑ ve ↓, W ve S de olur'],
+      },
+      {
+        keys: ['mouseLeft'],
+        label: ['Or click', 'Ya da tıkla'],
+        detail: ['Or click above or below the car', 'İstersen arabanın üstüne ya da altına tıkla'],
+      },
+    ],
+  },
   start(surface, api) {
     instance?.destroy();
     instance = createLaneweave(surface, api);
   },
+  isRunning: () => instance?.isRunning() ?? false,
   stop() {
     instance?.destroy();
     instance = null;

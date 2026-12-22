@@ -1,5 +1,7 @@
 import { ICONS, drawGrid, drawText } from '../core/pixels.js';
 import { palette, drawMessage } from '../core/canvas-ui.js';
+import { nextFrame, now } from '../core/clock.js';
+import { px } from '../core/i18n.js';
 
 const WIDTH = 600;
 const HEIGHT = 320;
@@ -177,9 +179,9 @@ function createPingpix({ canvas, ctx }, api) {
 
   function drawHud() {
     ctx.fillStyle = colors.ink;
-    drawText(ctx, 'You', 16, 8, 2, 'left');
+    drawText(ctx, px('you'), 16, 8, 2, 'left');
     drawText(ctx, String(pointsWon), 60, 8, 2, 'left');
-    drawText(ctx, 'Lives', WIDTH - 16 - LIVES * 18 - 8, 8, 2, 'right');
+    drawText(ctx, px('lives'), WIDTH - 16 - LIVES * 18 - 8, 8, 2, 'right');
     for (let i = 0; i < LIVES; i++) {
       ctx.fillStyle = i < lives ? colors.ink : colors.soft;
       drawGrid(ctx, ICONS.heart, WIDTH - 16 - (LIVES - i) * 18 + 4, 9, 2);
@@ -198,12 +200,12 @@ function createPingpix({ canvas, ctx }, api) {
 
     const box = (title, lines) => drawMessage(ctx, colors, { cx: WIDTH / 2, top: 90, title, lines, t });
     if (state === 'ready') {
-      box('Pingpix', [{ text: 'Press space to start', blink: true }]);
+      box('Pingpix', [{ text: px('spaceToStart'), blink: true }]);
     } else if (state === 'over') {
       const lines = [];
-      if (record) lines.push({ text: 'New high score!', blink: true });
-      lines.push({ text: 'Space to restart' });
-      box('Game over', lines);
+      if (record) lines.push({ text: px('newHighScore'), blink: true });
+      lines.push({ text: px('spaceToRestart') });
+      box(px('gameOver'), lines);
     }
   }
 
@@ -212,14 +214,14 @@ function createPingpix({ canvas, ctx }, api) {
     last = t;
     if (state === 'running') update(dt, t);
     draw(t);
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
   }
 
   function start() {
     if (state === 'running') return;
-    const now = performance.now();
-    if (state === 'over' && now - overAt < RESTART_DELAY) return;
-    reset(now);
+    const at = now();
+    if (state === 'over' && at - overAt < RESTART_DELAY) return;
+    reset(at);
     state = 'running';
   }
 
@@ -258,15 +260,16 @@ function createPingpix({ canvas, ctx }, api) {
     keys.down = false;
   }
 
-  reset(performance.now());
+  reset(now());
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerdown', onPointerDown);
-  raf = requestAnimationFrame(frame);
+  raf = nextFrame(frame);
 
   return {
+    isRunning: () => state === 'running',
     destroy() {
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKeyDown);
@@ -286,11 +289,26 @@ export default {
   icon: 'pingpix',
   width: WIDTH,
   height: HEIGHT,
-  controls: '↑ / ↓ or W / S move · Or move the mouse over the court · Space start',
+  guide: {
+    goal: ['Each return is +1, each point is +5. You have three lives.', 'Her karşılama +1, her sayı +5. Üç canın var.'],
+    hints: [
+      {
+        keys: ['up', 'down'],
+        label: ['Move paddle', 'Raketi oynat'],
+        detail: ['↑ and ↓ to move, W and S also work', 'Oynatmak için ↑ ve ↓, W ve S de olur'],
+      },
+      {
+        keys: ['mouse'],
+        label: ['Or mouse', 'Ya da fare'],
+        detail: ['Or move the mouse over the court', 'İstersen fareyi sahada gezdir'],
+      },
+    ],
+  },
   start(surface, api) {
     instance?.destroy();
     instance = createPingpix(surface, api);
   },
+  isRunning: () => instance?.isRunning() ?? false,
   stop() {
     instance?.destroy();
     instance = null;

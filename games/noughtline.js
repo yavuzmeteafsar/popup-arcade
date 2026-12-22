@@ -1,5 +1,7 @@
 import { drawGrid, drawText, textWidth } from '../core/pixels.js';
 import { palette, strokeRect, drawMessage } from '../core/canvas-ui.js';
+import { nextFrame, now } from '../core/clock.js';
+import { MODE_NAMES, phrase, pixelCase, px } from '../core/i18n.js';
 
 const WIDTH = 600;
 const HEIGHT = 340;
@@ -42,10 +44,10 @@ const O_MARK = [
 ];
 
 const TABS = [
-  { mode: '2p', label: '2P', x: 16, w: 52 },
-  { mode: 'easy', label: 'Easy', x: 76, w: 68 },
-  { mode: 'normal', label: 'Normal', x: 152, w: 88 },
-  { mode: 'hard', label: 'Hard', x: 248, w: 68 },
+  { mode: '2p', label: () => px('twoPlayers'), x: 16, w: 52 },
+  { mode: 'easy', label: () => pixelCase(phrase(MODE_NAMES.easy)), x: 76, w: 68 },
+  { mode: 'normal', label: () => pixelCase(phrase(MODE_NAMES.normal)), x: 152, w: 88 },
+  { mode: 'hard', label: () => pixelCase(phrase(MODE_NAMES.hard)), x: 248, w: 68 },
 ];
 const TAB_Y = 10;
 const TAB_H = 26;
@@ -136,7 +138,7 @@ function createNoughtline({ canvas, ctx }, api) {
     result = null;
     turn = round % 2 === 0 ? 'X' : 'O';
     phase = 'playing';
-    if (vsCpu() && turn === 'O') cpuAt = performance.now() + CPU_DELAY;
+    if (vsCpu() && turn === 'O') cpuAt = now() + CPU_DELAY;
   }
 
   function newSession(next = mode) {
@@ -153,7 +155,7 @@ function createNoughtline({ canvas, ctx }, api) {
 
   function finishRound(win) {
     phase = 'roundEnd';
-    endAt = performance.now();
+    endAt = now();
     result = win ? { mark: win.mark, line: win.line } : { mark: null, line: [] };
     if (!vsCpu()) {
       if (win) tally[win.mark] += 1;
@@ -183,7 +185,7 @@ function createNoughtline({ canvas, ctx }, api) {
       return true;
     }
     turn = turn === 'X' ? 'O' : 'X';
-    if (vsCpu() && turn === 'O') cpuAt = performance.now() + CPU_DELAY;
+    if (vsCpu() && turn === 'O') cpuAt = now() + CPU_DELAY;
     return true;
   }
 
@@ -194,7 +196,7 @@ function createNoughtline({ canvas, ctx }, api) {
   }
 
   function advance() {
-    if (performance.now() - endAt < RESTART_DELAY) return;
+    if (now() - endAt < RESTART_DELAY) return;
     if (phase === 'roundEnd') {
       round += 1;
       startRound();
@@ -227,19 +229,19 @@ function createNoughtline({ canvas, ctx }, api) {
       if (active) ctx.fillRect(tab.x, TAB_Y, tab.w, TAB_H);
       else strokeRect(ctx, tab.x, TAB_Y, tab.w, TAB_H);
       ctx.fillStyle = active ? colors.bg : colors.ink;
-      drawText(ctx, tab.label, tab.x + tab.w / 2, TAB_Y + 6, 2);
+      drawText(ctx, tab.label(), tab.x + tab.w / 2, TAB_Y + 6, 2);
     }
   }
 
   function statusText(t) {
-    if (phase === 'over') return 'Streak over';
+    if (phase === 'over') return px('streakOver');
     if (phase === 'roundEnd') {
-      if (!result.mark) return 'Draw';
-      if (!vsCpu()) return `${result.mark} wins`;
-      return 'You win';
+      if (!result.mark) return px('draw');
+      if (!vsCpu()) return px('wins', { mark: result.mark });
+      return px('youWin');
     }
-    if (!vsCpu()) return `${turn} to play`;
-    return turn === 'X' ? 'Your turn' : Math.floor(t / 300) % 2 ? 'CPU' : 'CPU.';
+    if (!vsCpu()) return px('toPlay', { mark: turn });
+    return turn === 'X' ? px('yourTurn') : Math.floor(t / 300) % 2 ? 'CPU' : 'CPU.';
   }
 
   function drawBoard(t) {
@@ -268,12 +270,12 @@ function createNoughtline({ canvas, ctx }, api) {
   function drawSide() {
     ctx.fillStyle = colors.ink;
     if (vsCpu()) {
-      drawText(ctx, 'Streak', 84, 80, 2);
+      drawText(ctx, px('streak'), 84, 80, 2);
       drawText(ctx, String(score), 84, 100, 4);
-      drawText(ctx, 'Round', 84, 160, 2);
+      drawText(ctx, px('round'), 84, 160, 2);
       drawText(ctx, String(round + 1), 84, 180, 3);
       const rows = [
-        { label: 'You', mark: X_MARK, active: turn === 'X' },
+        { label: px('you'), mark: X_MARK, active: turn === 'X' },
         { label: 'CPU', mark: O_MARK, active: turn === 'O' },
       ];
       rows.forEach((row, k) => {
@@ -283,8 +285,8 @@ function createNoughtline({ canvas, ctx }, api) {
         drawText(ctx, row.label, 512, y + 11, 2, 'left');
       });
       ctx.fillStyle = colors.soft;
-      drawText(ctx, `+${POINTS[mode].win} win`, 517, 230, 2);
-      if (POINTS[mode].draw) drawText(ctx, `+${POINTS[mode].draw} draw`, 517, 252, 2);
+      drawText(ctx, `+${POINTS[mode].win} ${px('winPoints')}`, 517, 230, 2);
+      if (POINTS[mode].draw) drawText(ctx, `+${POINTS[mode].draw} ${px('drawPoints')}`, 517, 252, 2);
     } else {
       const rows = [
         { label: String(tally.X), mark: X_MARK, active: turn === 'X' },
@@ -296,7 +298,7 @@ function createNoughtline({ canvas, ctx }, api) {
         drawGrid(ctx, row.mark, 464, y, 4);
         drawText(ctx, row.label, 512, y + 8, 3, 'left');
       });
-      drawText(ctx, 'Draws', 84, 80, 2);
+      drawText(ctx, px('draws'), 84, 80, 2);
       drawText(ctx, String(tally.draw), 84, 100, 4);
     }
   }
@@ -311,22 +313,22 @@ function createNoughtline({ canvas, ctx }, api) {
     if (phase === 'roundEnd') {
       const lines = [];
       if (result.gained) lines.push({ text: `+${result.gained}` });
-      if (record && vsCpu()) lines.push({ text: 'New high score!', blink: true });
-      lines.push({ text: 'Click for next round' });
-      const title = !result.mark ? 'Draw' : vsCpu() ? 'You win' : `${result.mark} wins`;
+      if (record && vsCpu()) lines.push({ text: px('newHighScore'), blink: true });
+      lines.push({ text: px('nextRound') });
+      const title = !result.mark ? px('draw') : vsCpu() ? px('youWin') : px('wins', { mark: result.mark });
       drawMessage(ctx, colors, { cx: WIDTH / 2, top: 110, title, lines, t });
     } else if (phase === 'over') {
-      const lines = [{ text: `Streak ${score}` }];
-      if (record) lines.push({ text: 'New high score!', blink: true });
-      lines.push({ text: 'Click to play again' });
-      drawMessage(ctx, colors, { cx: WIDTH / 2, top: 110, title: 'CPU wins', lines, t });
+      const lines = [{ text: `${px('streak')} ${score}` }];
+      if (record) lines.push({ text: px('newHighScore'), blink: true });
+      lines.push({ text: px('playAgain') });
+      drawMessage(ctx, colors, { cx: WIDTH / 2, top: 110, title: px('cpuWins'), lines, t });
     }
   }
 
   function frame(t) {
     update(t);
     draw(t);
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
   }
 
   function onPointerDown(e) {
@@ -394,7 +396,7 @@ function createNoughtline({ canvas, ctx }, api) {
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerleave', onPointerLeave);
   window.addEventListener('keydown', onKeyDown);
-  raf = requestAnimationFrame(frame);
+  raf = nextFrame(frame);
 
   return {
     destroy() {
@@ -416,11 +418,35 @@ export default {
   width: WIDTH,
   height: HEIGHT,
   modes: [
-    { id: 'easy', label: 'Easy' },
-    { id: 'normal', label: 'Normal' },
-    { id: 'hard', label: 'Hard' },
+    { id: 'easy', label: MODE_NAMES.easy },
+    { id: 'normal', label: MODE_NAMES.normal },
+    { id: 'hard', label: MODE_NAMES.hard },
   ],
-  controls: 'Click or 1-9 to place · Arrows + Space · R restart streak',
+  guide: {
+    goal: ['Get three in a row. One CPU win ends your streak.', 'Üçünü yan yana getir. CPU bir kez kazanırsa serin biter.'],
+    hints: [
+      {
+        keys: ['mouseLeft', '1-9'],
+        label: ['Place', 'Yerleştir'],
+        detail: ['Click an empty square or press 1-9', 'Boş kareye tıkla ya da 1-9 tuşlarına bas'],
+      },
+      {
+        keys: ['arrows', 'space'],
+        label: ['Arrows', 'Oklar'],
+        detail: ['Or choose with the arrow keys and place with Space', 'İstersen ok tuşlarıyla seç, Space ile yerleştir'],
+        cardOnly: true,
+      },
+      {
+        keys: ['R'],
+        label: ['Restart', 'Yeniden'],
+        detail: ['R to restart your streak', 'Seriyi baştan başlatmak için R'],
+      },
+    ],
+    credit: [
+      "Noughtline's game logic is based on MIT-licensed work by Irmak Önder.",
+      "Noughtline'ın oyun mantığı, Irmak Önder'in MIT lisanslı çalışmasına dayanır.",
+    ],
+  },
   start(surface, api) {
     instance?.destroy();
     instance = createNoughtline(surface, api);

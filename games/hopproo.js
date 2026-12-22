@@ -1,5 +1,7 @@
 import { palette, drawMessage as drawBox } from '../core/canvas-ui.js';
 import { drawGrid } from '../core/pixels.js';
+import { nextFrame, now } from '../core/clock.js';
+import { px } from '../core/i18n.js';
 
 const WIDTH = 600;
 const HEIGHT = 180;
@@ -230,7 +232,7 @@ function createHopproo({ canvas, ctx }, api) {
 
   function gameOver() {
     state = 'over';
-    overAt = performance.now();
+    overAt = now();
     api.flush();
   }
 
@@ -331,12 +333,12 @@ function createHopproo({ canvas, ctx }, api) {
     drawPlayer();
 
     if (state === 'ready') {
-      drawMessage('Hopproo', [{ text: 'Press space to start', blink: true }], t);
+      drawMessage('Hopproo', [{ text: px('spaceToStart'), blink: true }], t);
     } else if (state === 'over') {
       const lines = [];
-      if (record) lines.push({ text: 'New high score!', blink: true });
-      lines.push({ text: 'Space to restart' });
-      drawMessage('Game over', lines, t);
+      if (record) lines.push({ text: px('newHighScore'), blink: true });
+      lines.push({ text: px('spaceToRestart') });
+      drawMessage(px('gameOver'), lines, t);
     }
   }
 
@@ -345,7 +347,7 @@ function createHopproo({ canvas, ctx }, api) {
     last = t;
     if (state === 'running') update(dt);
     draw(t);
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
   }
 
   function primaryAction() {
@@ -353,7 +355,7 @@ function createHopproo({ canvas, ctx }, api) {
       jump();
       return;
     }
-    if (state === 'over' && performance.now() - overAt < RESTART_DELAY) return;
+    if (state === 'over' && now() - overAt < RESTART_DELAY) return;
     reset();
     state = 'running';
   }
@@ -387,9 +389,10 @@ function createHopproo({ canvas, ctx }, api) {
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
   canvas.addEventListener('pointerdown', onPointerDown);
-  raf = requestAnimationFrame(frame);
+  raf = nextFrame(frame);
 
   return {
+    isRunning: () => state === 'running',
     destroy() {
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKeyDown);
@@ -409,11 +412,26 @@ export default {
   width: WIDTH,
   height: HEIGHT,
   scoreOrder: 'desc',
-  controls: 'Space / ↑ hop · ↓ crouch (fast fall in the air)',
+  guide: {
+    goal: ['Hop over rocks and bushes, duck under birds.', 'Kaya ve çalıların üstünden zıpla, kuşların altından eğil.'],
+    hints: [
+      {
+        keys: ['space', 'up'],
+        label: ['Hop', 'Zıpla'],
+        detail: ['Space or ↑ to hop', 'Zıplamak için Space ya da ↑'],
+      },
+      {
+        keys: ['down'],
+        label: ['Duck', 'Eğil'],
+        detail: ['Hold ↓ to duck. In the air it makes you fall faster', 'Eğilmek için ↓ basılı tut. Havadayken daha hızlı düşürür'],
+      },
+    ],
+  },
   start(surface, api) {
     instance?.destroy();
     instance = createHopproo(surface, api);
   },
+  isRunning: () => instance?.isRunning() ?? false,
   stop() {
     instance?.destroy();
     instance = null;

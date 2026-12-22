@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Popup Arcade",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Classic mini games right in your toolbar popup.",
   "permissions": ["storage"],
   "action": {

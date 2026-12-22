@@ -1,7 +1,7 @@
 import { drawText, textWidth } from './pixels.js';
 
 export function palette() {
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const dark = document.documentElement.dataset.theme === 'dark';
   return dark
     ? { ink: '#f2f2f2', soft: '#3a3a3a', faint: '#232323', bg: '#0d0d0d' }
     : { ink: '#111111', soft: '#d4d4d4', faint: '#ececec', bg: '#ffffff' };

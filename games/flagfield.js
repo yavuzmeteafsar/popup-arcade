@@ -1,5 +1,7 @@
 import { ICONS, drawGrid, drawText, textWidth } from '../core/pixels.js';
 import { palette, strokeRect } from '../core/canvas-ui.js';
+import { nextFrame, now } from '../core/clock.js';
+import { MODE_NAMES, phrase, pixelCase, px } from '../core/i18n.js';
 
 const WIDTH = 600;
 const HEIGHT = 340;
@@ -10,8 +12,8 @@ const RESTART_DELAY = 350;
 const MAX_TENTHS = 9999;
 
 const MODES = {
-  easy: { label: 'Easy', cols: 9, rows: 9, mines: 10, cell: 32, digit: 3, sprite: 2 },
-  hard: { label: 'Hard', cols: 16, rows: 16, mines: 40, cell: 18, digit: 2, sprite: 1 },
+  easy: { label: MODE_NAMES.easy, cols: 9, rows: 9, mines: 10, cell: 32, digit: 3, sprite: 2 },
+  hard: { label: MODE_NAMES.hard, cols: 16, rows: 16, mines: 40, cell: 18, digit: 2, sprite: 1 },
 };
 
 const TABS = [
@@ -127,7 +129,7 @@ function createFlagfield({ canvas, ctx }, api) {
       if (flagged[i]) return;
       placeMines(i);
       state = 'playing';
-      startAt = performance.now();
+      startAt = now();
     }
     if (state !== 'playing') return;
     if (revealed[i]) chord(i);
@@ -147,7 +149,7 @@ function createFlagfield({ canvas, ctx }, api) {
 
   function win() {
     state = 'won';
-    endAt = performance.now();
+    endAt = now();
     tenths = elapsedTenths(endAt);
     for (let i = 0; i < mine.length; i++) if (mine[i]) flagged[i] = true;
     flags = cfg.mines;
@@ -158,7 +160,7 @@ function createFlagfield({ canvas, ctx }, api) {
 
   function lose(i) {
     state = 'lost';
-    endAt = performance.now();
+    endAt = now();
     exploded = i;
   }
 
@@ -178,7 +180,7 @@ function createFlagfield({ canvas, ctx }, api) {
   }
 
   function canRestart() {
-    return ended() && performance.now() - endAt >= RESTART_DELAY;
+    return ended() && now() - endAt >= RESTART_DELAY;
   }
 
   function drawSprite(grid, px, py, scale) {
@@ -249,7 +251,7 @@ function createFlagfield({ canvas, ctx }, api) {
       if (active) ctx.fillRect(tab.x, tab.y, tab.w, tab.h);
       else strokeRect(ctx, tab.x, tab.y, tab.w, tab.h);
       ctx.fillStyle = active ? colors.bg : colors.ink;
-      drawText(ctx, MODES[tab.mode].label, tab.x + tab.w / 2, tab.y + 6, 2);
+      drawText(ctx, pixelCase(phrase(MODES[tab.mode].label)), tab.x + tab.w / 2, tab.y + 6, 2);
     }
   }
 
@@ -258,12 +260,12 @@ function createFlagfield({ canvas, ctx }, api) {
     const right = WIDTH - 16;
     const y = 16;
     if (state === 'won') {
-      const text = record && Math.floor(t / 400) % 2 === 0 ? 'New best!' : record ? '' : 'Cleared!';
+      const text = record && Math.floor(t / 400) % 2 === 0 ? px('newBest') : record ? '' : px('cleared');
       if (text) drawText(ctx, text, right, y, 2, 'right');
       return;
     }
     if (state === 'lost') {
-      drawText(ctx, 'Boom! Space to retry', right, y, 2, 'right');
+      drawText(ctx, px('boom'), right, y, 2, 'right');
       return;
     }
     const count = String(cfg.mines - flags);
@@ -273,7 +275,7 @@ function createFlagfield({ canvas, ctx }, api) {
 
   function draw(t) {
     if (state === 'playing') {
-      const next = elapsedTenths(performance.now());
+      const next = elapsedTenths(now());
       if (next !== tenths) {
         tenths = next;
         api.setScore(tenths);
@@ -289,7 +291,7 @@ function createFlagfield({ canvas, ctx }, api) {
 
   function frame(t) {
     draw(t);
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
   }
 
   function point(e) {
@@ -357,7 +359,7 @@ function createFlagfield({ canvas, ctx }, api) {
   canvas.addEventListener('pointerleave', onPointerLeave);
   canvas.addEventListener('contextmenu', onContextMenu);
   window.addEventListener('keydown', onKeyDown);
-  raf = requestAnimationFrame(frame);
+  raf = nextFrame(frame);
 
   return {
     destroy() {
@@ -382,11 +384,36 @@ export default {
   height: HEIGHT,
   scoreOrder: 'asc',
   modes: [
-    { id: 'easy', label: 'Easy' },
-    { id: 'hard', label: 'Hard' },
+    { id: 'easy', label: MODE_NAMES.easy },
+    { id: 'hard', label: MODE_NAMES.hard },
   ],
   format: (tenths) => `${(tenths / 10).toFixed(1)}s`,
-  controls: 'Click reveal · Right-click flag · Click a number to chord · R restart',
+  guide: {
+    goal: ['Open every cell without a mine. Numbers count the mines around them.', 'Mayınsız tüm hücreleri aç. Sayılar çevredeki mayınları gösterir.'],
+    hints: [
+      {
+        keys: ['mouseLeft'],
+        label: ['Open', 'Aç'],
+        detail: ['Click a cell to open it', 'Açmak için hücreye tıkla'],
+      },
+      {
+        keys: ['mouseRight'],
+        label: ['Flag', 'Bayrak'],
+        detail: ['Right-click to place a flag', 'Bayrak koymak için sağ tıkla'],
+      },
+      {
+        keys: ['mouseLeft', '1'],
+        label: ['Around', 'Çevre'],
+        detail: ['Click a number to open the cells around it once its flags are placed', 'Bayrakları tamamsa çevresini açmak için sayıya tıkla'],
+        cardOnly: true,
+      },
+      {
+        keys: ['R'],
+        label: ['Restart', 'Yeniden'],
+        detail: ['R to start over', 'Baştan başlamak için R'],
+      },
+    ],
+  },
   start(surface, api) {
     instance?.destroy();
     instance = createFlagfield(surface, api);

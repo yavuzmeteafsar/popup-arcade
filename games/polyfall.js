@@ -1,5 +1,7 @@
 import { drawGrid, drawText } from '../core/pixels.js';
 import { palette, strokeRect, drawMessage } from '../core/canvas-ui.js';
+import { nextFrame, now } from '../core/clock.js';
+import { px } from '../core/i18n.js';
 
 const WIDTH = 600;
 const HEIGHT = 320;
@@ -16,7 +18,7 @@ const ARR = 45;
 const LOCK_DELAY = 500;
 const MAX_LOCK_RESETS = 15;
 const CLEAR_TIME = 300;
-const SOFT_DROP_INTERVAL = 0.03;
+const SOFT_DROP_INTERVAL = 0.07;
 const RESTART_DELAY = 350;
 const LINE_SCORES = [0, 100, 300, 500, 800, 1200];
 
@@ -254,7 +256,7 @@ function createPolyfall({ canvas, ctx }, api) {
 
   function gameOver() {
     state = 'over';
-    overAt = performance.now();
+    overAt = now();
     api.flush();
   }
 
@@ -282,8 +284,8 @@ function createPolyfall({ canvas, ctx }, api) {
     }
 
     const gravity = gravityInterval(level);
-    const interval = input.down ? Math.min(SOFT_DROP_INTERVAL, gravity) : gravity;
-    dropTimer += dt;
+    const interval = input.down ? Math.min(SOFT_DROP_INTERVAL, gravity / 2) : gravity;
+    dropTimer = Math.min(dropTimer, interval) + dt;
     while (dropTimer >= interval) {
       dropTimer -= interval;
       if (!fits(current.type, current.rot, current.x, current.y + 1)) {
@@ -382,19 +384,19 @@ function createPolyfall({ canvas, ctx }, api) {
   function draw(t) {
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
     drawBoard(t);
-    drawPanel(LEFT_CX, 'Hold', holdType, !canHold);
-    drawStat(LEFT_CX, 'Level', level);
-    drawPanel(RIGHT_CX, 'Next', nextType, false);
-    drawStat(RIGHT_CX, 'Lines', lines);
+    drawPanel(LEFT_CX, px('hold'), holdType, !canHold);
+    drawStat(LEFT_CX, px('level'), level);
+    drawPanel(RIGHT_CX, px('next'), nextType, false);
+    drawStat(RIGHT_CX, px('lines'), lines);
 
     const box = (title, lines) => drawMessage(ctx, colors, { cx: WIDTH / 2, top: 110, title, lines, t });
-    if (state === 'ready') box('Polyfall', [{ text: 'Press space to start', blink: true }]);
-    else if (state === 'paused') box('Paused', [{ text: 'P to resume' }]);
+    if (state === 'ready') box('Polyfall', [{ text: px('spaceToStart'), blink: true }]);
+    else if (state === 'paused') box(px('paused'), [{ text: px('pToResume') }]);
     else if (state === 'over') {
       const msg = [];
-      if (record) msg.push({ text: 'New high score!', blink: true });
-      msg.push({ text: 'Space to restart' });
-      box('Game over', msg);
+      if (record) msg.push({ text: px('newHighScore'), blink: true });
+      msg.push({ text: px('spaceToRestart') });
+      box(px('gameOver'), msg);
     }
   }
 
@@ -403,11 +405,11 @@ function createPolyfall({ canvas, ctx }, api) {
     last = t;
     if (state === 'running') update(dt);
     draw(t);
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
   }
 
   function start() {
-    if (state === 'over' && performance.now() - overAt < RESTART_DELAY) return;
+    if (state === 'over' && now() - overAt < RESTART_DELAY) return;
     reset();
     state = 'running';
   }
@@ -498,9 +500,10 @@ function createPolyfall({ canvas, ctx }, api) {
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
   canvas.addEventListener('pointerdown', onPointerDown);
-  raf = requestAnimationFrame(frame);
+  raf = nextFrame(frame);
 
   return {
+    isRunning: () => state === 'running',
     destroy() {
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKeyDown);
@@ -520,11 +523,46 @@ export default {
   width: WIDTH,
   height: HEIGHT,
   scoreOrder: 'desc',
-  controls: '← → move · ↑/X rotate · Z rotate back · ↓ soft · Space drop · C hold · P pause',
+  guide: {
+    goal: ['Fill whole rows to clear them.', 'Satırları boşluksuz doldur, silinsinler.'],
+    hints: [
+      {
+        keys: ['left', 'right'],
+        label: ['Move', 'Kaydır'],
+        detail: ['← and → to move, hold to keep moving', 'Taşımak için ← ve →, sürekli gitmesi için basılı tut'],
+      },
+      {
+        keys: ['up'],
+        label: ['Rotate', 'Döndür'],
+        detail: ['↑ or X to rotate, Z to rotate back', 'Döndürmek için ↑ ya da X, ters yön için Z'],
+      },
+      {
+        keys: ['down'],
+        label: ['Faster', 'Hızlan'],
+        detail: ['Hold ↓ to fall faster', 'Hızlandırmak için ↓ basılı tut'],
+      },
+      {
+        keys: ['space'],
+        label: ['Drop', 'Düşür'],
+        detail: ['Space to drop at once', 'Direkt düşürmek için Space'],
+      },
+      {
+        keys: ['C'],
+        label: ['Hold', 'Sakla'],
+        detail: ['C to keep the piece for later', 'Parçayı sonraya saklamak için C'],
+      },
+      {
+        keys: ['P'],
+        label: ['Pause', 'Durdur'],
+        detail: ['P to pause and resume', 'Durdurmak ve devam etmek için P'],
+      },
+    ],
+  },
   start(surface, api) {
     instance?.destroy();
     instance = createPolyfall(surface, api);
   },
+  isRunning: () => instance?.isRunning() ?? false,
   stop() {
     instance?.destroy();
     instance = null;

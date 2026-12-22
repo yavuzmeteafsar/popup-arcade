@@ -12,22 +12,28 @@
       <h1 id="brand" class="brand"></h1>
       <div id="deco-right" class="deco deco-right" aria-hidden="true"></div>
     </header>
-    <p class="subtitle">Select a game</p>
+    <div class="menu-bar">
+      <p id="subtitle" class="subtitle"></p>
+      <button id="open-settings" class="pixel-button icon-button" type="button"></button>
+    </div>
     <div id="game-list" class="game-list"></div>
   </main>
 
   <main id="game-view" class="view" hidden>
     <header class="bar">
-      <button id="back" class="pixel-button back" type="button">← Menu</button>
+      <button id="back" class="pixel-button back" type="button"></button>
       <span id="game-title" class="title"></span>
       <div class="scores">
-        <span class="label">Score</span><span id="score" class="value">0</span>
-        <span class="label">Best</span><span id="high" class="value">—</span>
+        <span id="score-label" class="label"></span><span id="score" class="value">0</span>
+        <span id="high-label" class="label"></span><span id="high" class="value">—</span>
       </div>
+      <button id="open-guide" class="pixel-button icon-button" type="button"></button>
     </header>
     <canvas id="canvas" tabindex="0"></canvas>
-    <footer id="controls" class="controls"></footer>
+    <footer id="controls" class="controls" role="list"></footer>
   </main>
+
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" hidden></div>
 
   <script type="module" src="popup.js"></script>
 </body>
