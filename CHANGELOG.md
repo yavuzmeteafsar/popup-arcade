@@ -1,5 +1,35 @@
 # Changelog
 
+## iOS 1.2.0 — unreleased
+
+Sounds, settings and Turkish. The version number now matches the Chrome extension.
+
+### New
+- Sound effects for every game, made from scratch for Popup Arcade. They follow the silent switch and play along with your own music. A speaker button on the menu turns them on or off.
+- Settings screen in place of About: theme (System, Light, Dark), language, sound and haptics.
+- Turkish, in the menus, the settings and every game.
+- "How to play" card the first time you open a game, and any time from the ? button.
+- Picture hints for the controls, always visible under or beside the game.
+
+### Improved
+- Polyfall: dragging down now speeds the piece up smoothly instead of dropping it at once. A hard drop needs a quick, clear flick, and each touch controls one piece only.
+- Flagfield: touches register faster, holding to flag allows small finger movement, and the timer stops while the game is paused.
+- Less work per frame in every game, and a lower frame rate when nothing is moving.
+
+## Chrome 1.2.0 — unreleased
+
+Settings, Turkish and clearer controls.
+
+### New
+- Settings: theme (System, Light, Dark) and language (System, English, Turkish). No new permissions.
+- "How to play" card the first time you open a game, and any time from the ? button. The game pauses while it is open.
+- Picture hints for the keys under every game.
+
+### Improved
+- Polyfall: ↓ speeds the piece up smoothly, without the jump at the start.
+- Flagfield: the timer stops while the "How to play" card is open.
+- The menu fits the popup without scrolling.
+
 ## iOS 1.0.0 — 2026-12-16
 
 First release of the iPhone and iPad app on the App Store.

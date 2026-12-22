@@ -10,7 +10,12 @@ These notes are for the author of Popup Arcade. The [license](../LICENSE) does n
 manifest.json
 popup.html / popup.css / popup.js   menu, score bar, game lifecycle
 core/registry.js                    games shown in the menu (+ coming soon cards)
-core/storage.js                     high scores in chrome.storage.local
+core/storage.js                     high scores, settings and seen guides in chrome.storage.local
+core/i18n.js                        English and Turkish texts
+core/clock.js                       shared game clock that pauses every game
+core/settings.js                    theme and language, settings card
+core/guide.js / core/keys.js        How to play card, key hints and key drawings
+core/dom.js                         small DOM helpers and pixel buttons
 core/canvas-ui.js                   shared canvas palette, frames and message boxes
 core/pixels.js                      pixel font, logos, icons and decorations (single source)
 games/*.js                          one module per game
@@ -46,7 +51,11 @@ export default {
   width: 600,
   height: 400,
   scoreOrder: 'desc',
-  controls: 'Arrow keys move',
+  guide: {
+    goal: ['Eat and grow.', 'Ye ve büyü.'],
+    hints: [{ keys: ['arrows'], label: ['Move', 'Yön'], detail: ['Arrow keys to move', 'Yön vermek için ok tuşları'] }],
+  },
+  isRunning: () => false,
   start({ canvas, ctx, width, height }, api) {},
   stop() {},
 };
@@ -54,7 +63,7 @@ export default {
 
 Add a 16×16 grid with the same key to `ICONS` in `core/pixels.js`, then add the game to `games` in `core/registry.js` (and remove it from `upcoming`).
 
-`api` provides `setScore(value)`, `submit(value)` (returns `true` on a new high score), `getHigh()`, `setMode(mode)` for per-mode records and `flush()` to save immediately. Set `scoreOrder: 'asc'` when lower is better, `format(value)` for custom display and `modes: [{ id, label }]` to show per-mode bests on the menu card.
+`api` provides `setScore(value)`, `submit(value)` (returns `true` on a new high score), `getHigh()`, `setMode(mode)` for per-mode records and `flush()` to save immediately. Set `scoreOrder: 'asc'` when lower is better, `format(value)` for custom display and `modes: [{ id, label }]` to show per-mode bests on the menu card. Texts are `[English, Turkish]` pairs. Use `now()` and `nextFrame()` from `core/clock.js` instead of the browser timers, so the game stops while a card is open.
 
 
 ## iPhone and iPad app
@@ -86,13 +95,17 @@ ios/Config/Info.plist           Info.plist keys Xcode cannot generate
 ios/ArcadeKit/                  Swift package with no UI code
   Core/PixelGrid.swift          pixel grids and the pixel font
   Core/PixelCanvas.swift        draw list that every game renders into
-  Core/ArcadeGame.swift         game protocol, input events, haptic events, score API, seeded RNG
+  Core/ArcadeGame.swift         game protocol, input events, haptic and sound events, score API, seeded RNG
+  Core/GameGuide.swift          How to play content
+  Core/GameText.swift           in-game texts in English and Turkish
+  Core/Sound.swift              sound names and levels
   Games/*.swift                 one file per game, ported from games/*.js
   Generated/Pixels.swift        generated from core/pixels.js, do not edit by hand
 ios/PopupArcade/                SwiftUI app
-  App/                          entry point, game catalog, high score store, score API bridge
-  Support/                      display link game loop, haptics, palette
-  Views/                        menu, game screen, canvas renderer, about sheet
+  App/                          entry point, settings, game catalog, high score store, score API bridge
+  Sounds/                       sound effects (WAV)
+  Support/                      display link game loop, touch input, sound player, haptics, palette, app texts
+  Views/                        menu, game screen, canvas renderer, guide card, settings
 ```
 
 ## Pixel art
