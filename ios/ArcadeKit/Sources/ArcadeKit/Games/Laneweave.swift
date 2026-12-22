@@ -1,11 +1,22 @@
 import Foundation
 
 public final class Laneweave: ArcadeGame {
+    public var language: Language = .en
+    private var words: GameText { GameText(language) }
+    public var needsFullFrameRate: Bool { phase == .running }
+
     public static let info = GameInfo(
         id: "laneweave",
         name: "Laneweave",
         icon: "laneweave",
-        controls: "Tap left or right to change lane · Or swipe"
+        guide: GameGuide(
+            goal: Phrase("Weave through the gap in each wave of traffic.", "Her trafik dalgasındaki boşluktan geç."),
+            hints: [
+                GameHint("tapLeft", label: Phrase("Left", "Sol"), detail: Phrase("Tap the left side to move left", "Sola geçmek için sol yarıya dokun")),
+                GameHint("tapRight", label: Phrase("Right", "Sağ"), detail: Phrase("Tap the right side to move right", "Sağa geçmek için sağ yarıya dokun")),
+                GameHint("dragSide", label: Phrase("Swipe", "Kaydır"), detail: Phrase("Or swipe sideways", "İstersen sağa sola kaydır")),
+            ]
+        )
     )
 
     public let width: Double = 300
@@ -119,6 +130,8 @@ public final class Laneweave: ArcadeGame {
 
     private let scores: ScoreSink
     private let feedback = FeedbackQueue()
+    private static let passGap: Double = 0.2
+    private var passedAt: Double = 0
     private var rng: GameRandom
 
     private(set) var phase: Phase = .ready
@@ -161,6 +174,7 @@ public final class Laneweave: ArcadeGame {
         if next != lane {
             lane = next
             feedback.send(.tap)
+            feedback.play(.shift)
         }
     }
 
@@ -194,8 +208,14 @@ public final class Laneweave: ArcadeGame {
 
         nextWave -= dy
         if nextWave <= 0 { spawnWave() }
+        let line = Self.playerY + Self.carH
         for i in traffic.indices {
+            let before = traffic[i].y
             traffic[i].y += dy
+            if before < line && traffic[i].y >= line && now - passedAt > Self.passGap {
+                passedAt = now
+                feedback.play(.pass)
+            }
         }
         traffic.removeAll { $0.y > height + 10 }
 
@@ -210,6 +230,8 @@ public final class Laneweave: ArcadeGame {
             phase = .over
             overAt = now
             feedback.send(.failure)
+            feedback.play(.crash)
+            feedback.finish(record: record, after: 0.35)
             scores.flush()
         }
     }
@@ -273,6 +295,10 @@ public final class Laneweave: ArcadeGame {
         feedback.drain()
     }
 
+    public func drainSounds() -> [SoundCue] {
+        feedback.drainSounds()
+    }
+
     private func drawRoad(_ c: inout PixelCanvas) {
         c.ink = .ink
         c.fillRect(Self.roadLeft - 4, 0, 2, height)
@@ -303,14 +329,14 @@ public final class Laneweave: ArcadeGame {
         }
         switch phase {
         case .ready:
-            c.drawMessage(centerX: width / 2, top: 120, title: "Laneweave", lines: [MessageLine("Tap to start", blink: true)], time: now)
+            c.drawMessage(centerX: width / 2, top: 120, title: "Laneweave", lines: [MessageLine(words.tapToStart, blink: true)], time: now)
         case .paused:
-            c.drawMessage(centerX: width / 2, top: 120, title: "Paused", lines: [MessageLine("Tap to resume")], time: now)
+            c.drawMessage(centerX: width / 2, top: 120, title: words.paused, lines: [MessageLine(words.tapToResume)], time: now)
         case .over:
             var lines: [MessageLine] = []
-            if record { lines.append(MessageLine("New high score!", blink: true)) }
-            lines.append(MessageLine("Tap to restart"))
-            c.drawMessage(centerX: width / 2, top: 120, title: "Crash", lines: lines, time: now)
+            if record { lines.append(MessageLine(words.newHighScore, blink: true)) }
+            lines.append(MessageLine(words.tapToRestart))
+            c.drawMessage(centerX: width / 2, top: 120, title: words.crash, lines: lines, time: now)
         case .running:
             break
         }

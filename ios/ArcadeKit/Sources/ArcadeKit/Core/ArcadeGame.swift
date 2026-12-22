@@ -38,9 +38,9 @@ public enum ScoreOrder: Sendable {
 
 public struct GameMode: Sendable, Identifiable, Equatable {
     public let id: String
-    public let label: String
+    public let label: Phrase
 
-    public init(id: String, label: String) {
+    public init(id: String, label: Phrase) {
         self.id = id
         self.label = label
     }
@@ -64,7 +64,7 @@ public struct GameInfo: Sendable {
     public let icon: String
     public let order: ScoreOrder
     public let modes: [GameMode]
-    public let controls: String
+    public let guide: GameGuide
     public let format: @Sendable (Int) -> String
 
     public init(
@@ -73,7 +73,7 @@ public struct GameInfo: Sendable {
         icon: String,
         order: ScoreOrder = .higherIsBetter,
         modes: [GameMode] = [],
-        controls: String,
+        guide: GameGuide,
         format: @escaping @Sendable (Int) -> String = { String($0) }
     ) {
         self.id = id
@@ -81,7 +81,7 @@ public struct GameInfo: Sendable {
         self.icon = icon
         self.order = order
         self.modes = modes
-        self.controls = controls
+        self.guide = guide
         self.format = format
     }
 
@@ -128,10 +128,12 @@ public struct SideSize: Sendable, Equatable {
 }
 
 public protocol ArcadeGame: AnyObject {
+    var language: Language { get set }
     var width: Double { get }
     var height: Double { get }
     var buttons: [GameButton] { get }
     var usesSidePanels: Bool { get }
+    var needsFullFrameRate: Bool { get }
     func preferredSize(for layout: GameLayout) -> SideSize
     func applyLayout(_ layout: GameLayout)
     func sideSize(_ side: GameSide) -> SideSize?
@@ -141,10 +143,12 @@ public protocol ArcadeGame: AnyObject {
     func handle(_ event: InputEvent, now: Double)
     func suspend(now: Double)
     func drainFeedback() -> [Feedback]
+    func drainSounds() -> [SoundCue]
 }
 
 public extension ArcadeGame {
     var usesSidePanels: Bool { true }
+    var needsFullFrameRate: Bool { false }
     func preferredSize(for layout: GameLayout) -> SideSize { SideSize(width: width, height: height) }
     func applyLayout(_ layout: GameLayout) {}
     func sideSize(_ side: GameSide) -> SideSize? { nil }
@@ -153,11 +157,31 @@ public extension ArcadeGame {
 
 public final class FeedbackQueue {
     private var items: [Feedback] = []
+    private var cues: [SoundCue] = []
 
     public init() {}
 
     public func send(_ feedback: Feedback) {
         items.append(feedback)
+    }
+
+    public func play(_ sound: Sound, after delay: Double = 0) {
+        guard !cues.contains(where: { $0.sound == sound }) else { return }
+        cues.append(SoundCue(sound, delay: delay))
+    }
+
+    public func finish(record: Bool, after delay: Double = 0) {
+        if record {
+            play(.badge, after: delay)
+            play(.sparkle, after: delay)
+        } else {
+            play(.over, after: delay)
+        }
+    }
+
+    public func drainSounds() -> [SoundCue] {
+        defer { cues.removeAll(keepingCapacity: true) }
+        return cues
     }
 
     public func drain() -> [Feedback] {

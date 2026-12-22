@@ -1,16 +1,25 @@
 import Foundation
 
 public final class Noughtline: ArcadeGame {
+    public var language: Language = .en
+    private var words: GameText { GameText(language) }
+
     public static let info = GameInfo(
         id: "noughtline",
         name: "Noughtline",
         icon: "noughtline",
         modes: [
-            GameMode(id: "easy", label: "Easy"),
-            GameMode(id: "normal", label: "Normal"),
-            GameMode(id: "hard", label: "Hard"),
+            GameMode(id: "easy", label: ModeNames.easy),
+            GameMode(id: "normal", label: ModeNames.normal),
+            GameMode(id: "hard", label: ModeNames.hard),
         ],
-        controls: "Tap a square to place · One CPU win ends the streak"
+        guide: GameGuide(
+            goal: Phrase("Get three in a row. One CPU win ends your streak.", "Üçünü yan yana getir. CPU bir kez kazanırsa serin biter."),
+            hints: [
+                GameHint("tap", label: Phrase("Place", "Yerleştir"), detail: Phrase("Tap an empty square to place your mark", "İşaretini koymak için boş kareye dokun")),
+            ],
+            credit: Phrase("Noughtline's game logic is based on MIT-licensed work by Irmak Önder.", "Noughtline'ın oyun mantığı, Irmak Önder'in MIT lisanslı çalışmasına dayanır.")
+        )
     )
 
     public let width: Double = 300
@@ -67,12 +76,16 @@ public final class Noughtline: ArcadeGame {
         "hard": Points(win: 5, draw: 3),
     ]
 
-    static let tabs = [
-        Tab(mode: "2p", label: "2P", x: 22, w: 40),
-        Tab(mode: "easy", label: "Easy", x: 68, w: 60),
-        Tab(mode: "normal", label: "Normal", x: 134, w: 84),
-        Tab(mode: "hard", label: "Hard", x: 224, w: 60),
-    ]
+    static func tabs(_ language: Language) -> [Tab] {
+        let easy: Double = language == .tr ? 68 : 60
+        let hard: Double = 120 - easy
+        return [
+            Tab(mode: "2p", label: GameText(language).twoPlayers, x: 22, w: 40),
+            Tab(mode: "easy", label: language.pixelCase(ModeNames.easy.text(language)), x: 68, w: easy),
+            Tab(mode: "normal", label: language.pixelCase(ModeNames.normal.text(language)), x: 74 + easy, w: 84),
+            Tab(mode: "hard", label: language.pixelCase(ModeNames.hard.text(language)), x: 164 + easy, w: hard),
+        ]
+    }
 
     static let lines: [[Int]] = [
         [0, 1, 2], [3, 4, 5], [6, 7, 8],
@@ -213,12 +226,14 @@ public final class Noughtline: ArcadeGame {
         if !vsCpu {
             tally[win?.mark.label ?? "draw", default: 0] += 1
             feedback.send(win == nil ? .bump : .success)
+            if win != nil { feedback.play(.win, after: 0.12) }
             return
         }
         if let win, win.mark == .o {
             phase = .over
             scores.flush()
             feedback.send(.failure)
+            feedback.finish(record: record, after: 0.12)
             return
         }
         let pts = Self.points[mode] ?? Points(win: 0, draw: 0)
@@ -229,12 +244,14 @@ public final class Noughtline: ArcadeGame {
             if scores.submit(score) { record = true }
         }
         feedback.send(win == nil ? .bump : .success)
+        if win != nil { feedback.play(.win, after: 0.12) }
     }
 
     @discardableResult
     func place(_ i: Int) -> Bool {
         guard phase == .playing, i >= 0, i < 9, board[i] == nil else { return false }
         board[i] = turn
+        feedback.play(turn == .x ? .markX : .markO)
         let win = Self.findWin(board)
         if win != nil || board.allSatisfy({ $0 != nil }) {
             finishRound(win)
@@ -269,7 +286,7 @@ public final class Noughtline: ArcadeGame {
     }
 
     private func tabAt(_ p: PixelPoint) -> Tab? {
-        Self.tabs.first { p.x >= $0.x && p.x < $0.x + $0.w && p.y >= Self.tabY && p.y < Self.tabY + Self.tabH }
+        Self.tabs(language).first { p.x >= $0.x && p.x < $0.x + $0.w && p.y >= Self.tabY && p.y < Self.tabY + Self.tabH }
     }
 
     public func tick(dt: Double, now: Double) {
@@ -289,6 +306,7 @@ public final class Noughtline: ArcadeGame {
                 if tab.mode != mode {
                     newSession(tab.mode)
                     feedback.send(.selection)
+                    feedback.play(.chip)
                 }
                 return
             }
@@ -319,22 +337,26 @@ public final class Noughtline: ArcadeGame {
         feedback.drain()
     }
 
+    public func drainSounds() -> [SoundCue] {
+        feedback.drainSounds()
+    }
+
     private func statusText(_ now: Double) -> String {
         switch phase {
         case .over:
-            return "Streak over"
+            return words.streakOver
         case .roundEnd:
-            guard let result else { return "Draw" }
-            return vsCpu ? "You win" : "\(result.mark.label) wins"
+            guard let result else { return words.draw }
+            return vsCpu ? words.youWin : words.wins(result.mark.label)
         case .playing:
-            if !vsCpu { return "\(turn.label) to play" }
-            if turn == .x { return "Your turn" }
+            if !vsCpu { return words.toPlay(turn.label) }
+            if turn == .x { return words.yourTurn }
             return Int(now * 1000 / 300) % 2 == 1 ? "CPU" : "CPU."
         }
     }
 
     private func drawTabs(_ c: inout PixelCanvas) {
-        for tab in Self.tabs {
+        for tab in Self.tabs(language) {
             let active = tab.mode == mode
             c.ink = .ink
             if active {
@@ -375,18 +397,18 @@ public final class Noughtline: ArcadeGame {
     private func drawInfo(_ c: inout PixelCanvas) {
         c.ink = .ink
         if vsCpu {
-            c.drawText("Streak \(score)", 22, Self.statusY, scale: 2, align: .left)
-            c.drawText("Round \(round + 1)", 16, Self.footerY, scale: 2, align: .left)
+            c.drawText("\(words.streak) \(score)", 22, Self.statusY, scale: 2, align: .left)
+            c.drawText("\(words.round) \(round + 1)", 16, Self.footerY, scale: 2, align: .left)
             let pts = Self.points[mode] ?? Points(win: 0, draw: 0)
             c.ink = .soft
-            let text = pts.draw > 0 ? "+\(pts.win) win +\(pts.draw) draw" : "+\(pts.win) win"
+            let text = pts.draw > 0 ? "+\(pts.win) \(words.winPoints) +\(pts.draw) \(words.drawPoints)" : "+\(pts.win) \(words.winPoints)"
             c.drawText(text, width - 16, Self.footerY, scale: 2, align: .right)
         } else {
             let x = tally["X"] ?? 0
             let o = tally["O"] ?? 0
             let d = tally["draw"] ?? 0
             c.drawText("X \(x)  O \(o)", 22, Self.statusY, scale: 2, align: .left)
-            c.drawText("Draws \(d)", 16, Self.footerY, scale: 2, align: .left)
+            c.drawText("\(words.draws) \(d)", 16, Self.footerY, scale: 2, align: .left)
         }
         c.ink = .ink
     }
@@ -402,20 +424,20 @@ public final class Noughtline: ArcadeGame {
         case .roundEnd:
             var lines: [MessageLine] = []
             if gained > 0 { lines.append(MessageLine("+\(gained)")) }
-            if record && vsCpu { lines.append(MessageLine("New high score!", blink: true)) }
-            lines.append(MessageLine("Tap for next round"))
+            if record && vsCpu { lines.append(MessageLine(words.newHighScore, blink: true)) }
+            lines.append(MessageLine(words.tapForNextRound))
             let title: String
             if let result {
-                title = vsCpu ? "You win" : "\(result.mark.label) wins"
+                title = vsCpu ? words.youWin : words.wins(result.mark.label)
             } else {
-                title = "Draw"
+                title = words.draw
             }
             c.drawMessage(centerX: width / 2, top: 140, title: title, lines: lines, time: now)
         case .over:
-            var lines = [MessageLine("Streak \(score)")]
-            if record { lines.append(MessageLine("New high score!", blink: true)) }
-            lines.append(MessageLine("Tap to play again"))
-            c.drawMessage(centerX: width / 2, top: 140, title: "CPU wins", lines: lines, time: now)
+            var lines = [MessageLine("\(words.streak) \(score)")]
+            if record { lines.append(MessageLine(words.newHighScore, blink: true)) }
+            lines.append(MessageLine(words.tapToPlayAgain))
+            c.drawMessage(centerX: width / 2, top: 140, title: words.cpuWins, lines: lines, time: now)
         case .playing:
             break
         }

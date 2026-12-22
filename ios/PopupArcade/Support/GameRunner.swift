@@ -15,6 +15,7 @@ final class GameRunner {
     @ObservationIgnored private var link: CADisplayLink?
     @ObservationIgnored private var proxy: DisplayLinkProxy?
     @ObservationIgnored private var last: CFTimeInterval = 0
+    @ObservationIgnored private var fullRate = false
     private let haptics = Haptics()
 
     init(game: ArcadeGame) {
@@ -28,11 +29,18 @@ final class GameRunner {
         link?.invalidate()
     }
 
+    func setLanguage(_ language: Language) {
+        guard game.language != language else { return }
+        game.language = language
+        redraw(now: CACurrentMediaTime())
+    }
+
     func start() {
         guard link == nil else { return }
         let proxy = DisplayLinkProxy(owner: self)
         let link = CADisplayLink(target: proxy, selector: #selector(DisplayLinkProxy.step(_:)))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        fullRate = game.needsFullFrameRate
+        link.preferredFrameRateRange = Self.frameRate(full: fullRate)
         link.add(to: .main, forMode: .common)
         self.proxy = proxy
         self.link = link
@@ -74,27 +82,48 @@ final class GameRunner {
         redraw(now: CACurrentMediaTime())
     }
 
+    private static func frameRate(full: Bool) -> CAFrameRateRange {
+        full
+            ? CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+            : CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30)
+    }
+
+    private func updateFrameRate() {
+        guard let link, game.needsFullFrameRate != fullRate else { return }
+        fullRate = game.needsFullFrameRate
+        link.preferredFrameRateRange = Self.frameRate(full: fullRate)
+    }
+
     private func redraw(now: CFTimeInterval) {
+        var changed = false
         if canvas.width != game.width || canvas.height != game.height {
             canvas = PixelCanvas(width: game.width, height: game.height)
+            changed = true
         }
+        let before = canvas.ops
         game.render(into: &canvas, now: now)
+        if canvas.ops != before { changed = true }
         for side in GameSide.allCases {
             if let size = game.sideSize(side) {
                 var sideCanvas = sides[side] ?? PixelCanvas(width: size.width, height: size.height)
                 if sideCanvas.width != size.width || sideCanvas.height != size.height {
                     sideCanvas = PixelCanvas(width: size.width, height: size.height)
                 }
+                let sideBefore = sides[side]?.ops
                 game.renderSide(side, into: &sideCanvas, now: now)
+                if sideCanvas.ops != sideBefore { changed = true }
                 sides[side] = sideCanvas
             } else if sides[side] != nil {
                 sides[side] = nil
+                changed = true
             }
         }
-        frame &+= 1
+        if changed { frame &+= 1 }
+        updateFrameRate()
         let current = game.buttons
         if current != buttons { buttons = current }
         haptics.play(game.drainFeedback())
+        SoundPlayer.shared.play(game.drainSounds())
     }
 }
 

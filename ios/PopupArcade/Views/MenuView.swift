@@ -3,9 +3,10 @@ import ArcadeKit
 
 struct MenuView: View {
     @Environment(ScoreStore.self) private var store
+    @Environment(AppSettings.self) private var settings
     @Environment(\.colorScheme) private var scheme
     @State private var path: [String] = []
-    @State private var showingAbout = false
+    @State private var showingSettings = false
 
     init() {}
 
@@ -15,6 +16,7 @@ struct MenuView: View {
 
     var body: some View {
         let palette = Palette.current(scheme)
+        let t = settings.strings
         NavigationStack(path: $path) {
             GeometryReader { geo in
                 let large = geo.size.width >= 700
@@ -25,15 +27,16 @@ struct MenuView: View {
                         LazyVGrid(columns: columns(large: large), spacing: large ? 20 : 12) {
                             ForEach(Catalog.games) { entry in
                                 NavigationLink(value: entry.id) {
-                                    GameCard(info: entry.info, best: store.bestLabel(for: entry.info), large: large)
+                                    GameCard(info: entry.info, best: store.bestLabel(for: entry.info, strings: t), large: large)
                                 }
                                 .buttonStyle(CardButtonStyle())
                             }
                         }
                         Button {
-                            showingAbout = true
+                            SoundPlayer.shared.play(.chip)
+                            showingSettings = true
                         } label: {
-                            PixelText("About", scale: large ? 3 : 2)
+                            PixelText(t.settings, scale: large ? 3 : 2, language: t.language)
                         }
                         .buttonStyle(PixelButtonStyle())
                         .padding(.bottom, 24)
@@ -44,6 +47,7 @@ struct MenuView: View {
                     .frame(minHeight: geo.size.height)
                 }
             }
+            .overlay(alignment: .topTrailing) { SoundButton() }
             .foregroundStyle(palette.ink)
             .background(palette.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
@@ -52,10 +56,32 @@ struct MenuView: View {
                     GameScreen(entry: entry)
                 }
             }
-            .sheet(isPresented: $showingAbout) {
-                AboutView()
+            .onChange(of: path) { old, new in
+                if new.count > old.count { SoundPlayer.shared.play(.chimeLo) }
+            }
+            .sheet(isPresented: $showingSettings) {
+                SettingsView()
+                    .environment(settings)
             }
         }
+    }
+}
+
+private struct SoundButton: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        let t = settings.strings
+        Button {
+            settings.sound.toggle()
+        } label: {
+            PixelIcon(name: settings.sound ? "soundOn" : "soundOff", scale: 2)
+        }
+        .buttonStyle(PixelButtonStyle())
+        .accessibilityLabel(t.sound)
+        .accessibilityValue(settings.sound ? t.on : t.off)
+        .padding(.top, 8)
+        .padding(.trailing, 16)
     }
 }
 
@@ -139,13 +165,20 @@ private struct HeroView: View {
         }
     }
 
+    private func horizontal(_ index: Int, mirrored: Bool) -> CGFloat {
+        let x = decorations[index].x
+        if !mirrored { return x }
+        if index == 0 { return -30 }
+        return 36 - x
+    }
+
     private func column(mirrored: Bool) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(decorations.indices, id: \.self) { index in
                 let item = decorations[index]
                 PixelIcon(name: item.icon, scale: 3)
                     .opacity(item.delay != nil && twinkle ? 0.25 : 1)
-                    .offset(x: mirrored ? 36 - item.x : item.x, y: item.y)
+                    .offset(x: horizontal(index, mirrored: mirrored), y: item.y)
             }
         }
         .frame(width: 60, height: 190, alignment: .topLeading)

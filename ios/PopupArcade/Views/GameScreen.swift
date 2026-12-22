@@ -5,12 +5,14 @@ struct GameScreen: View {
     let entry: CatalogEntry
 
     @Environment(ScoreStore.self) private var store
+    @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
     @Environment(\.displayScale) private var displayScale
     @State private var session: GameSession?
     @State private var runner: GameRunner?
+    @State private var showingGuide = false
 
     init(entry: CatalogEntry) {
         self.entry = entry
@@ -27,7 +29,7 @@ struct GameScreen: View {
 
     private func arrangement(_ size: CGSize, game: ArcadeGame, pixel: CGFloat) -> Arrangement {
         let wide = size.width > size.height
-        let stackArea = CGSize(width: size.width - 24, height: max(1, size.height - 154))
+        let stackArea = CGSize(width: size.width - 24, height: max(1, size.height - 186))
         let stackLayout = GameLayout(wide: wide && !game.usesSidePanels, aspect: Double(stackArea.width / stackArea.height))
         let stack = Arrangement(sides: false, panel: 0, top: 0, layout: stackLayout)
         guard game.usesSidePanels else { return stack }
@@ -50,6 +52,7 @@ struct GameScreen: View {
 
     var body: some View {
         let palette = Palette.current(scheme)
+        let t = settings.strings
         VStack(spacing: 0) {
             header
             if let runner, let session {
@@ -61,19 +64,19 @@ struct GameScreen: View {
                             HStack(alignment: .top, spacing: 0) {
                                 VStack(spacing: 20 * unit / 2) {
                                     SideCanvasView(runner: runner, side: .leading)
-                                    StatBlock(label: "Score", value: entry.info.format(session.score), unit: unit)
-                                    StatBlock(label: "Best", value: session.high.map(entry.info.format) ?? "-", unit: unit)
+                                    StatBlock(label: t.score, value: entry.info.format(session.score), unit: unit, language: t.language)
+                                    StatBlock(label: t.best, value: session.high.map(entry.info.format) ?? "-", unit: unit, language: t.language)
                                     Spacer(minLength: 0)
                                 }
                                 .frame(width: plan.panel)
                                 .padding(.leading, plan.pad)
                                 .padding(.top, plan.top)
-                                GameCanvasView(runner: runner, title: entry.info.name)
+                                GameCanvasView(runner: runner, title: t.gameArea(entry.info.name))
                                     .padding(12)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 VStack(spacing: 20 * unit / 2) {
                                     SideCanvasView(runner: runner, side: .trailing)
-                                    controls(runner, stacked: true, compact: plan.compact)
+                                    controls(runner, stacked: true, compact: plan.compact, hintColumns: hintColumns(runner, plan: plan, height: geo.size.height))
                                     Spacer(minLength: 0)
                                 }
                                 .frame(width: plan.panel)
@@ -82,13 +85,13 @@ struct GameScreen: View {
                             }
                         } else {
                             VStack(spacing: 0) {
-                                ScoreBar(info: entry.info, session: session, vertical: false)
+                                ScoreBar(info: entry.info, session: session, vertical: false, strings: t)
                                     .padding(.horizontal, 16)
                                     .padding(.top, 8)
-                                GameCanvasView(runner: runner, title: entry.info.name)
+                                GameCanvasView(runner: runner, title: t.gameArea(entry.info.name))
                                     .padding(12)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                controls(runner, stacked: false, compact: false)
+                                controls(runner, stacked: false, compact: false, hintColumns: 1)
                                     .padding(.bottom, 12)
                             }
                         }
@@ -101,18 +104,25 @@ struct GameScreen: View {
                 Spacer()
             }
         }
+        .accessibilityHidden(showingGuide)
+        .overlay {
+            if showingGuide {
+                GuideCard(info: entry.info, strings: settings.strings, close: closeGuide)
+            }
+        }
         .foregroundStyle(palette.ink)
         .background(palette.bg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .onAppear(perform: begin)
+        .onChange(of: t.language) { _, language in runner?.setLanguage(language) }
         .onDisappear {
             runner?.suspend()
             session?.flush()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                runner?.start()
+                if !showingGuide { runner?.start() }
             } else {
                 runner?.suspend()
             }
@@ -123,14 +133,31 @@ struct GameScreen: View {
         if runner == nil {
             let session = GameSession(info: entry.info, store: store)
             self.session = session
-            runner = GameRunner(game: entry.make(session))
+            let game = entry.make(session)
+            game.language = settings.strings.language
+            runner = GameRunner(game: game)
+            showingGuide = !settings.seenGuides.contains(entry.id)
         }
+        if !showingGuide { runner?.start() }
+    }
+
+    private func openGuide() {
+        SoundPlayer.shared.play(.chip)
+        runner?.suspend()
+        showingGuide = true
+    }
+
+    private func closeGuide() {
+        SoundPlayer.shared.play(.chip)
+        settings.markGuideSeen(entry.id)
+        showingGuide = false
         runner?.start()
     }
 
     private var header: some View {
         HStack(spacing: 12) {
             Button {
+                SoundPlayer.shared.play(.chip)
                 dismiss()
             } label: {
                 Image(systemName: "chevron.left")
@@ -138,21 +165,39 @@ struct GameScreen: View {
                     .frame(minWidth: 20, minHeight: 20)
             }
             .buttonStyle(PixelButtonStyle())
-            .accessibilityLabel("Back to games")
+            .accessibilityLabel(settings.strings.backToGames)
             ViewThatFits(in: .horizontal) {
                 PixelText(entry.info.name, scale: 3)
                 PixelText(entry.info.name, scale: 2)
             }
             .frame(maxWidth: .infinity)
-            Color.clear
-                .frame(width: 48, height: 1)
+            Button(action: openGuide) {
+                PixelText("?", scale: 2)
+                    .frame(minWidth: 20, minHeight: 20)
+            }
+            .buttonStyle(PixelButtonStyle())
+            .accessibilityLabel(settings.strings.howToPlay)
         }
         .avoidingWindowControls()
         .padding(.horizontal, 16)
         .padding(.top, 8)
     }
 
-    private func controls(_ runner: GameRunner, stacked: Bool, compact: Bool) -> some View {
+    private func hintColumns(_ runner: GameRunner, plan: Arrangement, height: CGFloat) -> Int {
+        let count = entry.info.guide.pinnedHints.count
+        let buttonCount = CGFloat(runner.buttons.count)
+        var used = plan.top + plan.panel / 10 + buttonCount * 56
+        if let side = runner.game.sideSize(.trailing) {
+            used += plan.panel * CGFloat(side.height / side.width)
+        }
+        let limit = plan.panel >= 160 ? 3 : 2
+        for columns in 1..<limit {
+            if used + HintColumn.height(count: count, columns: columns) <= height { return columns }
+        }
+        return limit
+    }
+
+    private func controls(_ runner: GameRunner, stacked: Bool, compact: Bool, hintColumns: Int) -> some View {
         VStack(spacing: 12) {
             if !runner.buttons.isEmpty {
                 let layout = stacked
@@ -163,7 +208,7 @@ struct GameScreen: View {
                         Button {
                             runner.send(.button(button.id))
                         } label: {
-                            PixelText(button.label, scale: compact ? 1 : 2)
+                            PixelText(button.label, scale: compact ? 1 : 2, language: settings.strings.language)
                         }
                         .buttonStyle(PixelButtonStyle(isOn: button.isOn))
                         .accessibilityLabel(button.label)
@@ -171,12 +216,12 @@ struct GameScreen: View {
                     }
                 }
             }
-            Text(entry.info.controls)
-                .font(compact ? .caption2.monospaced() : .footnote.monospaced())
-                .multilineTextAlignment(.center)
-                .opacity(0.7)
-                .padding(.horizontal, stacked ? 0 : 24)
-                .fixedSize(horizontal: false, vertical: true)
+            if stacked {
+                HintColumn(hints: entry.info.guide.pinnedHints, language: settings.strings.language, columns: hintColumns)
+            } else {
+                HintStrip(hints: entry.info.guide.pinnedHints, language: settings.strings.language)
+                    .padding(.horizontal, 12)
+            }
         }
     }
 }
@@ -185,10 +230,11 @@ private struct StatBlock: View {
     let label: String
     let value: String
     let unit: CGFloat
+    let language: Language
 
     var body: some View {
         VStack(spacing: 4 * unit) {
-            PixelText(label, scale: max(2, (2 * unit).rounded()))
+            PixelText(label, scale: max(2, (2 * unit).rounded()), language: language)
                 .opacity(0.6)
             PixelText(value == "—" ? "-" : value, scale: max(2, (3 * unit).rounded()))
         }
@@ -202,19 +248,20 @@ private struct ScoreBar: View {
     let info: GameInfo
     let session: GameSession
     let vertical: Bool
+    let strings: Strings
 
     var body: some View {
         Group {
             if vertical {
                 VStack(alignment: .leading, spacing: 12) {
-                    stat("Score", info.format(session.score))
-                    stat("Best", session.high.map(info.format) ?? "—")
+                    stat(strings.score, info.format(session.score))
+                    stat(strings.best, session.high.map(info.format) ?? "—")
                 }
             } else {
                 HStack {
-                    stat("Score", info.format(session.score))
+                    stat(strings.score, info.format(session.score))
                     Spacer()
-                    stat("Best", session.high.map(info.format) ?? "—")
+                    stat(strings.best, session.high.map(info.format) ?? "—")
                 }
             }
         }
@@ -223,7 +270,7 @@ private struct ScoreBar: View {
 
     private func stat(_ label: String, _ value: String) -> some View {
         HStack(spacing: 8) {
-            PixelText(label, scale: 2)
+            PixelText(label, scale: 2, language: strings.language)
                 .opacity(0.6)
             PixelText(value == "—" ? "-" : value, scale: 2)
         }

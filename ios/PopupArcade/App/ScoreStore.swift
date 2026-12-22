@@ -26,13 +26,13 @@ final class ScoreStore {
         defaults.set(highs, forKey: Self.key)
     }
 
-    func bestLabel(for info: GameInfo) -> String {
+    func bestLabel(for info: GameInfo, strings: Strings) -> String {
         if info.modes.isEmpty {
-            guard let best = highs[info.id] else { return "No record yet" }
-            return "Best \(info.format(best))"
+            guard let best = highs[info.id] else { return strings.noRecord }
+            return "\(strings.best) \(info.format(best))"
         }
-        let parts = info.modes.map { mode in (mode.label, highs["\(info.id):\(mode.id)"]) }
-        if parts.allSatisfy({ $0.1 == nil }) { return "No record yet" }
+        let parts = info.modes.map { mode in (mode.label.text(strings.language), highs["\(info.id):\(mode.id)"]) }
+        if parts.allSatisfy({ $0.1 == nil }) { return strings.noRecord }
         return parts.map { label, value in "\(label) \(value.map(info.format) ?? "—")" }.joined(separator: " · ")
     }
 }

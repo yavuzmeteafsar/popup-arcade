@@ -21,14 +21,18 @@ struct PixelGridView: View {
 struct PixelText: View {
     let text: String
     let scale: CGFloat
+    let language: Language
 
-    init(_ text: String, scale: CGFloat = 2) {
+    init(_ text: String, scale: CGFloat = 2, language: Language = .en) {
         self.text = text
         self.scale = scale
+        self.language = language
     }
 
     var body: some View {
-        PixelGridView(grid: PixelFont.grid(for: text), scale: scale)
+        let grid = PixelFont.grid(for: language.pixelCase(text))
+        PixelGridView(grid: grid, scale: scale)
+            .padding(.vertical, -CGFloat(PixelFont.overhang(of: grid)) * scale)
             .accessibilityElement()
             .accessibilityLabel(text)
             .accessibilityHidden(false)

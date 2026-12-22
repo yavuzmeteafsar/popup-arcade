@@ -1,11 +1,24 @@
 import Foundation
 
 public final class Polyfall: ArcadeGame {
+    public var language: Language = .en
+    private var words: GameText { GameText(language) }
+    public var needsFullFrameRate: Bool { phase == .running }
+
     public static let info = GameInfo(
         id: "polyfall",
         name: "Polyfall",
         icon: "polyfall",
-        controls: "Tap to rotate · Drag to move · Drag down to drop faster · Flick down to drop · Flick up to hold"
+        guide: GameGuide(
+            goal: Phrase("Fill whole rows to clear them.", "Satırları boşluksuz doldur, silinsinler."),
+            hints: [
+                GameHint("tap", label: Phrase("Rotate", "Döndür"), detail: Phrase("Tap to rotate. The side you tap sets the direction", "Döndürmek için dokun. Yönü dokunduğun taraf belirler")),
+                GameHint("dragSide", label: Phrase("Move", "Kaydır"), detail: Phrase("Drag sideways to move", "Taşımak için sağa sola kaydır")),
+                GameHint("dragDown", label: Phrase("Faster", "Hızlan"), detail: Phrase("Drag down and hold to fall faster", "Hızlandırmak için aşağı çekip tut")),
+                GameHint("flickDown", label: Phrase("Drop", "Düşür"), detail: Phrase("Flick down quickly to drop at once", "Direkt düşürmek için hızlıca aşağı fiske at")),
+                GameHint("flickUp", label: Phrase("Hold", "Sakla"), detail: Phrase("Swipe up to keep the piece for later", "Parçayı sonraya saklamak için yukarı kaydır")),
+            ]
+        )
     )
 
     public private(set) var width: Double = 300
@@ -16,8 +29,8 @@ public final class Polyfall: ArcadeGame {
 
     public var buttons: [GameButton] {
         [
-            GameButton(id: "hold", label: "Hold"),
-            GameButton(id: "pause", label: phase == .paused ? "Resume" : "Pause", isOn: phase == .paused),
+            GameButton(id: "hold", label: words.holdButton),
+            GameButton(id: "pause", label: phase == .paused ? words.resumeButton : words.pauseButton, isOn: phase == .paused),
         ]
     }
 
@@ -68,13 +81,15 @@ public final class Polyfall: ArcadeGame {
     static let lockDelay: Double = 0.5
     static let maxLockResets = 15
     static let clearTime: Double = 0.3
-    static let softDropInterval: Double = 0.03
+    static let softDropInterval: Double = 0.07
     static let restartDelay: Double = 0.35
     static let lineScores = [0, 100, 300, 500, 800, 1200]
     static let slop: Double = 8
     static let tapTime: Double = 0.3
     static let flickVelocity: Double = 700
-    static let flickDistance: Double = 30
+    static let flickDistance: Double = 60
+    static let flickTime: Double = 0.25
+    static let flickRest: Double = 0.06
     static let holdSwipe: Double = 40
 
     static let shapes: [[String]] = [
@@ -150,6 +165,11 @@ public final class Polyfall: ArcadeGame {
 
     static func gravityInterval(_ level: Int) -> Double {
         max(1.0 / 60.0, pow(0.8 - Double(level - 1) * 0.007, Double(level - 1)))
+    }
+
+    static func dropInterval(level: Int, softDrop: Bool) -> Double {
+        let gravity = gravityInterval(level)
+        return softDrop ? min(softDropInterval, gravity / 2) : gravity
     }
 
     private let scores: ScoreSink
@@ -264,6 +284,7 @@ public final class Polyfall: ArcadeGame {
         guard var p = current, fits(p.type, p.rot, p.x + dx, p.y) else { return false }
         p.x += dx
         current = p
+        feedback.play(.move)
         afterManipulation()
         return true
     }
@@ -278,6 +299,7 @@ public final class Polyfall: ArcadeGame {
             current = p
             afterManipulation()
             feedback.send(.selection)
+            feedback.play(.move)
             return
         }
     }
@@ -312,10 +334,26 @@ public final class Polyfall: ArcadeGame {
         }
         canHold = false
         feedback.send(.selection)
+        feedback.play(.spawn)
+    }
+
+    private func releaseTouch() {
+        touch?.consumed = true
+        softDrop = false
+    }
+
+    private func isFlick(_ t: Touch, to point: PixelPoint, now: Double) -> Bool {
+        t.axis == .vertical
+            && point.y - t.start.y >= Self.flickDistance
+            && now - t.startTime <= Self.flickTime
+            && now - t.lastTime <= Self.flickRest
+            && t.velocityY > Self.flickVelocity
     }
 
     private func lock(now: Double) {
         guard let p = current else { return }
+        releaseTouch()
+        feedback.play(.drop)
         let cells = cellsOf(p.type, p.rot, p.x, p.y)
         for (cx, cy) in cells {
             board[cy][cx] = p.type
@@ -335,6 +373,7 @@ public final class Polyfall: ArcadeGame {
         } else {
             clearing = Clearing(rows: full, t: 0)
             feedback.send(full.count >= 4 ? .success : .impact)
+            feedback.play(.clear)
         }
     }
 
@@ -356,6 +395,7 @@ public final class Polyfall: ArcadeGame {
         overAt = now
         softDrop = false
         feedback.send(.failure)
+        feedback.finish(record: record, after: 0.15)
         scores.flush()
     }
 
@@ -376,9 +416,8 @@ public final class Polyfall: ArcadeGame {
         }
         guard current != nil else { return }
 
-        let gravity = Self.gravityInterval(level)
-        let interval = softDrop ? min(Self.softDropInterval, gravity) : gravity
-        dropTimer += dt
+        let interval = Self.dropInterval(level: level, softDrop: softDrop)
+        dropTimer = min(dropTimer, interval) + dt
         while dropTimer >= interval {
             dropTimer -= interval
             guard var p = current, fits(p.type, p.rot, p.x, p.y + 1) else {
@@ -445,6 +484,7 @@ public final class Polyfall: ArcadeGame {
                 softDrop = d.y > Self.slop
                 if d.y < -Self.holdSwipe && !t.usedHold {
                     t.usedHold = true
+                    t.consumed = true
                     hold(now: now)
                 }
             case .none:
@@ -457,10 +497,9 @@ public final class Polyfall: ArcadeGame {
                 softDrop = false
             }
             guard let t = touch, !t.consumed, phase == .running else { return }
-            let d = point - t.start
             if t.axis == .none && now - t.startTime < Self.tapTime {
                 rotate(point.x >= width / 2 ? 1 : -1)
-            } else if t.axis == .vertical && d.y > Self.flickDistance && t.velocityY > Self.flickVelocity {
+            } else if isFlick(t, to: point, now: now) {
                 hardDrop(now: now)
             }
         case .cancelled:
@@ -471,6 +510,7 @@ public final class Polyfall: ArcadeGame {
             case "hold":
                 if phase == .running { hold(now: now) }
             case "pause":
+                feedback.play(.chip)
                 if phase == .running {
                     phase = .paused
                     softDrop = false
@@ -492,6 +532,10 @@ public final class Polyfall: ArcadeGame {
 
     public func drainFeedback() -> [Feedback] {
         feedback.drain()
+    }
+
+    public func drainSounds() -> [SoundCue] {
+        feedback.drainSounds()
     }
 
     private func drawCell(_ c: inout PixelCanvas, _ px: Double, _ py: Double, _ pattern: PixelGrid, scale: Double = 2) {
@@ -534,9 +578,9 @@ public final class Polyfall: ArcadeGame {
     private func drawStats(_ c: inout PixelCanvas) {
         let cx = width / 2
         c.ink = .ink
-        c.drawText("Level", cx, 4, scale: 2)
+        c.drawText(words.level, cx, 4, scale: 2)
         c.drawText(String(level), cx, 20, scale: 3)
-        c.drawText("Lines", cx, 50, scale: 2)
+        c.drawText(words.lines, cx, 50, scale: 2)
         c.drawText(String(lines), cx, 66, scale: 3)
     }
 
@@ -605,14 +649,14 @@ public final class Polyfall: ArcadeGame {
         guard wide else { return }
         switch side {
         case .leading:
-            drawPanel(&c, cx: 50, label: "Hold", type: holdType, dim: !canHold)
+            drawPanel(&c, cx: 50, label: words.hold, type: holdType, dim: !canHold)
             c.ink = .ink
-            c.drawText("Level", 50, 104, scale: 2)
+            c.drawText(words.level, 50, 104, scale: 2)
             c.drawText(String(level), 50, 120, scale: 3)
         case .trailing:
-            drawPanel(&c, cx: 50, label: "Next", type: nextType, dim: false)
+            drawPanel(&c, cx: 50, label: words.next, type: nextType, dim: false)
             c.ink = .ink
-            c.drawText("Lines", 50, 104, scale: 2)
+            c.drawText(words.lines, 50, 104, scale: 2)
             c.drawText(String(lines), 50, 120, scale: 3)
         }
     }
@@ -621,22 +665,22 @@ public final class Polyfall: ArcadeGame {
         c.clear()
         drawBoard(&c)
         if !wide {
-            drawPanel(&c, cx: Self.leftCX, label: "Hold", type: holdType, dim: !canHold)
+            drawPanel(&c, cx: Self.leftCX, label: words.hold, type: holdType, dim: !canHold)
             drawStats(&c)
-            drawPanel(&c, cx: Self.rightCX, label: "Next", type: nextType, dim: false)
+            drawPanel(&c, cx: Self.rightCX, label: words.next, type: nextType, dim: false)
         }
 
         let top: Double = wide ? 90 : 180
         switch phase {
         case .ready:
-            c.drawMessage(centerX: width / 2, top: top, title: "Polyfall", lines: [MessageLine("Tap to start", blink: true)], time: now)
+            c.drawMessage(centerX: width / 2, top: top, title: "Polyfall", lines: [MessageLine(words.tapToStart, blink: true)], time: now)
         case .paused:
-            c.drawMessage(centerX: width / 2, top: top, title: "Paused", lines: [MessageLine("Tap to resume")], time: now)
+            c.drawMessage(centerX: width / 2, top: top, title: words.paused, lines: [MessageLine(words.tapToResume)], time: now)
         case .over:
             var msg: [MessageLine] = []
-            if record { msg.append(MessageLine("New high score!", blink: true)) }
-            msg.append(MessageLine("Tap to restart"))
-            c.drawMessage(centerX: width / 2, top: top, title: "Game over", lines: msg, time: now)
+            if record { msg.append(MessageLine(words.newHighScore, blink: true)) }
+            msg.append(MessageLine(words.tapToRestart))
+            c.drawMessage(centerX: width / 2, top: top, title: words.gameOver, lines: msg, time: now)
         case .running:
             break
         }

@@ -1,11 +1,20 @@
 import Foundation
 
 public final class Pingpix: ArcadeGame {
+    public var language: Language = .en
+    private var words: GameText { GameText(language) }
+    public var needsFullFrameRate: Bool { phase == .running }
+
     public static let info = GameInfo(
         id: "pingpix",
         name: "Pingpix",
         icon: "pingpix",
-        controls: "Drag to move your paddle · +1 return · +5 point"
+        guide: GameGuide(
+            goal: Phrase("Each return is +1, each point is +5. You have three lives.", "Her karşılama +1, her sayı +5. Üç canın var."),
+            hints: [
+                GameHint("dragSide", label: Phrase("Move paddle", "Raketi oynat"), detail: Phrase("Drag sideways to move your paddle", "Raketini oynatmak için sağa sola kaydır")),
+            ]
+        )
     )
 
     public let width: Double = 300
@@ -154,9 +163,11 @@ public final class Pingpix: ArcadeGame {
         if ball.x < Self.wall {
             ball.x = Self.wall
             ball.vx = abs(ball.vx)
+            feedback.play(.wall)
         } else if ball.x + Self.ballSize > width - Self.wall {
             ball.x = width - Self.wall - Self.ballSize
             ball.vx = -abs(ball.vx)
+            feedback.play(.wall)
         }
 
         let s = Self.ballSize
@@ -169,6 +180,7 @@ public final class Pingpix: ArcadeGame {
             paddleHit(playerX, direction: -1)
             addScore(Self.returnPoints)
             feedback.send(.tap)
+            feedback.play(.pong)
         } else if ball.vy < 0
             && ball.y <= Self.cpuY + Self.paddleT
             && ball.y + s >= Self.cpuY
@@ -176,15 +188,18 @@ public final class Pingpix: ArcadeGame {
             && ball.x <= cpuX + Self.paddleL {
             ball.y = Self.cpuY + Self.paddleT
             paddleHit(cpuX, direction: 1)
+            feedback.play(.pongHi)
             cpuError = rng.double(-1, 1) * (20 + Double(pointsWon) * 2)
         }
 
         if ball.y > height {
             livesLeft -= 1
             feedback.send(.failure)
+            feedback.play(.life)
             if livesLeft <= 0 {
                 phase = .over
                 overAt = now
+                feedback.finish(record: record, after: 0.35)
                 scores.flush()
                 return
             }
@@ -193,6 +208,7 @@ public final class Pingpix: ArcadeGame {
             pointsWon += 1
             addScore(Self.rallyPoints)
             feedback.send(.success)
+            feedback.play(.point)
             serve(now: now)
         }
     }
@@ -243,6 +259,10 @@ public final class Pingpix: ArcadeGame {
         feedback.drain()
     }
 
+    public func drainSounds() -> [SoundCue] {
+        feedback.drainSounds()
+    }
+
     private func drawCourt(_ c: inout PixelCanvas) {
         c.ink = .ink
         c.fillRect(0, Self.top - 4, 2, Self.bottom - Self.top + 4)
@@ -265,10 +285,10 @@ public final class Pingpix: ArcadeGame {
 
     private func drawHud(_ c: inout PixelCanvas) {
         c.ink = .ink
-        let w = c.drawText("You", 16, 8, scale: 2, align: .left)
+        let w = c.drawText(words.you, 16, 8, scale: 2, align: .left)
         c.drawText(String(pointsWon), 16 + w + 10, 8, scale: 2, align: .left)
         let heartsLeft = width - 16 - Double(Self.lives) * 18
-        c.drawText("Lives", heartsLeft - 8, 8, scale: 2, align: .right)
+        c.drawText(words.lives, heartsLeft - 8, 8, scale: 2, align: .right)
         for i in 0..<Self.lives {
             c.ink = i < livesLeft ? .ink : .soft
             c.drawGrid(Self.heart, heartsLeft + Double(i) * 18 + 4, 9, scale: 2)
@@ -289,14 +309,14 @@ public final class Pingpix: ArcadeGame {
         }
         switch phase {
         case .ready:
-            c.drawMessage(centerX: width / 2, top: 150, title: "Pingpix", lines: [MessageLine("Tap to start", blink: true)], time: now)
+            c.drawMessage(centerX: width / 2, top: 150, title: "Pingpix", lines: [MessageLine(words.tapToStart, blink: true)], time: now)
         case .paused:
-            c.drawMessage(centerX: width / 2, top: 150, title: "Paused", lines: [MessageLine("Tap to resume")], time: now)
+            c.drawMessage(centerX: width / 2, top: 150, title: words.paused, lines: [MessageLine(words.tapToResume)], time: now)
         case .over:
             var lines: [MessageLine] = []
-            if record { lines.append(MessageLine("New high score!", blink: true)) }
-            lines.append(MessageLine("Tap to restart"))
-            c.drawMessage(centerX: width / 2, top: 150, title: "Game over", lines: lines, time: now)
+            if record { lines.append(MessageLine(words.newHighScore, blink: true)) }
+            lines.append(MessageLine(words.tapToRestart))
+            c.drawMessage(centerX: width / 2, top: 150, title: words.gameOver, lines: lines, time: now)
         case .running:
             break
         }

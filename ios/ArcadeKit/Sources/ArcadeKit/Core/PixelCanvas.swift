@@ -75,7 +75,7 @@ public struct PixelCanvas {
         case .center: left = x - w / 2
         case .right: left = x - w
         }
-        drawGrid(grid, left.rounded(), y.rounded(), scale: scale)
+        drawGrid(grid, left.rounded(), y.rounded() - Double(PixelFont.overhang(of: grid)) * scale, scale: scale)
         return w
     }
 

@@ -1,11 +1,21 @@
 import Foundation
 
 public final class Hopproo: ArcadeGame {
+    public var language: Language = .en
+    private var words: GameText { GameText(language) }
+    public var needsFullFrameRate: Bool { phase == .running }
+
     public static let info = GameInfo(
         id: "hopproo",
         name: "Hopproo",
         icon: "hopproo",
-        controls: "Tap or hold left to duck · Tap right to hop"
+        guide: GameGuide(
+            goal: Phrase("Hop over rocks and bushes, duck under birds.", "Kaya ve çalıların üstünden zıpla, kuşların altından eğil."),
+            hints: [
+                GameHint("tapLeft", label: Phrase("Duck", "Eğil"), detail: Phrase("Tap or hold the left side to duck", "Eğilmek için sol yarıya dokun ya da basılı tut")),
+                GameHint("tapRight", label: Phrase("Hop", "Zıpla"), detail: Phrase("Tap the right side to hop", "Zıplamak için sağ yarıya dokun")),
+            ]
+        )
     )
 
     public private(set) var width: Double = 360
@@ -248,6 +258,7 @@ public final class Hopproo: ArcadeGame {
         clearDuck()
         vy = Self.jumpVelocity
         feedback.send(.tap)
+        feedback.play(.hop)
     }
 
     private func spawn() {
@@ -333,6 +344,8 @@ public final class Hopproo: ArcadeGame {
         phase = .over
         overAt = now
         feedback.send(.failure)
+        feedback.play(.crash)
+        feedback.finish(record: record, after: 0.35)
         scores.flush()
     }
 
@@ -379,6 +392,10 @@ public final class Hopproo: ArcadeGame {
         feedback.drain()
     }
 
+    public func drainSounds() -> [SoundCue] {
+        feedback.drainSounds()
+    }
+
     public func render(into c: inout PixelCanvas, now: Double) {
         c.clear()
         c.ink = .soft
@@ -402,14 +419,14 @@ public final class Hopproo: ArcadeGame {
 
         switch phase {
         case .ready:
-            c.drawMessage(centerX: width / 2, top: 40, title: "Hopproo", lines: [MessageLine("Tap to start", blink: true)], time: now)
+            c.drawMessage(centerX: width / 2, top: 40, title: "Hopproo", lines: [MessageLine(words.tapToStart, blink: true)], time: now)
         case .paused:
-            c.drawMessage(centerX: width / 2, top: 40, title: "Paused", lines: [MessageLine("Tap to resume")], time: now)
+            c.drawMessage(centerX: width / 2, top: 40, title: words.paused, lines: [MessageLine(words.tapToResume)], time: now)
         case .over:
             var lines: [MessageLine] = []
-            if record { lines.append(MessageLine("New high score!", blink: true)) }
-            lines.append(MessageLine("Tap to restart"))
-            c.drawMessage(centerX: width / 2, top: 40, title: "Game over", lines: lines, time: now)
+            if record { lines.append(MessageLine(words.newHighScore, blink: true)) }
+            lines.append(MessageLine(words.tapToRestart))
+            c.drawMessage(centerX: width / 2, top: 40, title: words.gameOver, lines: lines, time: now)
         case .running:
             break
         }

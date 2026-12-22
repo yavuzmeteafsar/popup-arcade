@@ -1,13 +1,23 @@
 import Foundation
 
 public final class Flagfield: ArcadeGame {
+    public var language: Language = .en
+    private var words: GameText { GameText(language) }
+
     public static let info = GameInfo(
         id: "flagfield",
         name: "Flagfield",
         icon: "flagfield",
         order: .lowerIsBetter,
-        modes: [GameMode(id: "easy", label: "Easy"), GameMode(id: "hard", label: "Hard")],
-        controls: "Tap to reveal · Touch and hold to flag · Tap a number to clear around it",
+        modes: [GameMode(id: "easy", label: ModeNames.easy), GameMode(id: "hard", label: ModeNames.hard)],
+        guide: GameGuide(
+            goal: Phrase("Open every cell without a mine. Numbers count the mines around them.", "Mayınsız tüm hücreleri aç. Sayılar çevredeki mayınları gösterir."),
+            hints: [
+                GameHint("tap", label: Phrase("Open", "Aç"), detail: Phrase("Tap a cell to open it", "Açmak için hücreye dokun")),
+                GameHint("tapHold", label: Phrase("Flag", "Bayrak"), detail: Phrase("Touch and hold to place a flag", "Bayrak koymak için basılı tut")),
+                GameHint("tapNumber", label: Phrase("Around", "Çevre"), detail: Phrase("Tap a number to open the cells around it once its flags are placed", "Bayrakları tamamsa çevresini açmak için sayıya dokun"), cardOnly: true),
+            ]
+        ),
         format: { tenths in String(format: "%.1fs", Double(tenths) / 10) }
     )
 
@@ -15,7 +25,7 @@ public final class Flagfield: ArcadeGame {
     public let height: Double = 364
 
     public var buttons: [GameButton] {
-        [GameButton(id: "flag", label: "Flag mode", isOn: flagMode)]
+        [GameButton(id: "flag", label: words.flagModeButton, isOn: flagMode)]
     }
 
     enum Phase {
@@ -27,7 +37,7 @@ public final class Flagfield: ArcadeGame {
 
     struct Mode {
         let id: String
-        let label: String
+        let label: Phrase
         let cols: Int
         let rows: Int
         let mines: Int
@@ -45,14 +55,17 @@ public final class Flagfield: ArcadeGame {
     }
 
     static let modes: [String: Mode] = [
-        "easy": Mode(id: "easy", label: "Easy", cols: 9, rows: 9, mines: 10, cell: 32, digit: 3, sprite: 2),
-        "hard": Mode(id: "hard", label: "Hard", cols: 16, rows: 16, mines: 40, cell: 18, digit: 2, sprite: 1),
+        "easy": Mode(id: "easy", label: ModeNames.easy, cols: 9, rows: 9, mines: 10, cell: 32, digit: 3, sprite: 2),
+        "hard": Mode(id: "hard", label: ModeNames.hard, cols: 16, rows: 16, mines: 40, cell: 18, digit: 2, sprite: 1),
     ]
 
-    static let tabs = [
-        Tab(mode: "easy", x: 6, y: 8, w: 64, h: 26),
-        Tab(mode: "hard", x: 76, y: 8, w: 64, h: 26),
-    ]
+    static func tabs(_ language: Language) -> [Tab] {
+        let split: Double = language == .tr ? 72 : 64
+        return [
+            Tab(mode: "easy", x: 6, y: 8, w: split, h: 26),
+            Tab(mode: "hard", x: 12 + split, y: 8, w: 128 - split, h: 26),
+        ]
+    }
 
     static let boardSize: Double = 288
     static let boardX: Double = 6
@@ -60,6 +73,7 @@ public final class Flagfield: ArcadeGame {
     static let restartDelay: Double = 0.35
     static let maxTenths = 9999
     static let longPress: Double = 0.35
+    static let driftLimit: Double = 14
 
     static var lastMode = "easy"
 
@@ -80,12 +94,14 @@ public final class Flagfield: ArcadeGame {
     private(set) var revealedCount = 0
     private var flags = 0
     private var startAt: Double = 0
+    private var pausedAt: Double?
     private(set) var tenths = 0
     private var endAt: Double = 0
     private var exploded = -1
     private var record = false
     private var pressed: Int?
     private var pressedAt: Double = 0
+    private var pressedPoint = PixelPoint(0, 0)
     private var longFired = false
     private var touchConsumed = false
     private(set) var flagMode = false
@@ -130,6 +146,7 @@ public final class Flagfield: ArcadeGame {
         flags = 0
         tenths = 0
         startAt = 0
+        pausedAt = nil
         endAt = 0
         exploded = -1
         record = false
@@ -193,6 +210,7 @@ public final class Flagfield: ArcadeGame {
             startAt = now
         }
         guard phase == .playing else { return }
+        let before = revealedCount
         if revealed[i] {
             chord(i, now: now)
         } else {
@@ -200,7 +218,11 @@ public final class Flagfield: ArcadeGame {
         }
         if phase == .playing {
             feedback.send(.tap)
-            if revealedCount == mine.count - cfg.mines { win(now: now) }
+            if revealedCount == mine.count - cfg.mines {
+                win(now: now)
+            } else if revealedCount > before {
+                feedback.play(revealedCount == before + 1 ? .tap : .reveal)
+            }
         }
     }
 
@@ -209,6 +231,13 @@ public final class Flagfield: ArcadeGame {
         flagged[i].toggle()
         flags += flagged[i] ? 1 : -1
         feedback.send(.bump)
+        feedback.play(.flag)
+    }
+
+    private func resumeClock(_ now: Double) {
+        guard let paused = pausedAt else { return }
+        startAt += max(0, now - paused)
+        pausedAt = nil
     }
 
     private func elapsedTenths(_ now: Double) -> Int {
@@ -227,6 +256,8 @@ public final class Flagfield: ArcadeGame {
         record = scores.submit(tenths)
         scores.flush()
         feedback.send(.success)
+        feedback.play(.win)
+        if record { feedback.play(.sparkle, after: 0.4) }
     }
 
     private func lose(_ i: Int, now: Double) {
@@ -234,6 +265,12 @@ public final class Flagfield: ArcadeGame {
         endAt = now
         exploded = i
         feedback.send(.failure)
+        feedback.play(.crash)
+    }
+
+    private func drifted(to point: PixelPoint) -> Bool {
+        let d = point - pressedPoint
+        return max(abs(d.x), abs(d.y)) > max(Self.driftLimit, cfg.cell * 0.5)
     }
 
     private func cellAt(_ p: PixelPoint) -> Int? {
@@ -244,7 +281,7 @@ public final class Flagfield: ArcadeGame {
     }
 
     private func tabAt(_ p: PixelPoint) -> Tab? {
-        Self.tabs.first { p.x >= $0.x && p.x < $0.x + $0.w && p.y >= $0.y && p.y < $0.y + $0.h }
+        Self.tabs(language).first { p.x >= $0.x && p.x < $0.x + $0.w && p.y >= $0.y && p.y < $0.y + $0.h }
     }
 
     private var ended: Bool {
@@ -256,6 +293,7 @@ public final class Flagfield: ArcadeGame {
     }
 
     public func tick(dt: Double, now: Double) {
+        resumeClock(now)
         if phase == .playing {
             let next = elapsedTenths(now)
             if next != tenths {
@@ -274,12 +312,14 @@ public final class Flagfield: ArcadeGame {
     }
 
     public func handle(_ event: InputEvent, now: Double) {
+        resumeClock(now)
         switch event {
         case .down(let point):
             touchConsumed = false
             if let tab = tabAt(point) {
                 newGame(tab.mode)
                 feedback.send(.selection)
+                feedback.play(.chip)
                 touchConsumed = true
                 return
             }
@@ -291,14 +331,13 @@ public final class Flagfield: ArcadeGame {
             guard let i = cellAt(point) else { return }
             pressed = i
             pressedAt = now
+            pressedPoint = point
             longFired = false
         case .moved(let point):
-            if let i = pressed, cellAt(point) != i {
-                pressed = nil
-            }
+            if pressed != nil && drifted(to: point) { pressed = nil }
         case .up(let point):
             defer { pressed = nil }
-            guard !touchConsumed, let i = pressed, !longFired, cellAt(point) == i else { return }
+            guard !touchConsumed, let i = pressed, !longFired, !drifted(to: point) else { return }
             if flagMode {
                 toggleFlag(i)
             } else {
@@ -310,17 +349,23 @@ public final class Flagfield: ArcadeGame {
             if id == "flag" {
                 flagMode.toggle()
                 feedback.send(.selection)
+                feedback.play(.chip)
             }
         }
     }
 
     public func suspend(now: Double) {
         pressed = nil
+        if phase == .playing && pausedAt == nil { pausedAt = now }
         scores.flush()
     }
 
     public func drainFeedback() -> [Feedback] {
         feedback.drain()
+    }
+
+    public func drainSounds() -> [SoundCue] {
+        feedback.drainSounds()
     }
 
     private func drawSprite(_ c: inout PixelCanvas, _ grid: PixelGrid, _ px: Double, _ py: Double, scale: Double) {
@@ -389,7 +434,7 @@ public final class Flagfield: ArcadeGame {
     }
 
     private func drawTabs(_ c: inout PixelCanvas) {
-        for tab in Self.tabs {
+        for tab in Self.tabs(language) {
             let active = tab.mode == mode
             c.ink = .ink
             if active {
@@ -398,7 +443,7 @@ public final class Flagfield: ArcadeGame {
                 c.strokeRect(tab.x, tab.y, tab.w, tab.h)
             }
             c.ink = active ? .bg : .ink
-            c.drawText(Self.modes[tab.mode]?.label ?? "", tab.x + tab.w / 2, tab.y + 6, scale: 2)
+            c.drawText(language.pixelCase(Self.modes[tab.mode]?.label.text(language) ?? ""), tab.x + tab.w / 2, tab.y + 6, scale: 2)
         }
         c.ink = .ink
     }
@@ -409,12 +454,12 @@ public final class Flagfield: ArcadeGame {
         let y: Double = 14
         if phase == .won {
             let blinkOn = Int(now * 1000 / 400) % 2 == 0
-            let text = record ? (blinkOn ? "New best!" : "") : "Cleared!"
+            let text = record ? (blinkOn ? words.newBest : "") : words.cleared
             if !text.isEmpty { c.drawText(text, right, y, scale: 2, align: .right) }
             return
         }
         if phase == .lost {
-            c.drawText("Tap to retry", right, y, scale: 2, align: .right)
+            c.drawText(words.tapToRetry, right, y, scale: 2, align: .right)
             return
         }
         let count = String(cfg.mines - flags)

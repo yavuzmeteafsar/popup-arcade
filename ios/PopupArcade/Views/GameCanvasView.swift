@@ -93,8 +93,6 @@ struct GameCanvasView: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.displayScale) private var displayScale
-    @State private var touching = false
-    @GestureState private var dragging = false
 
     init(runner: GameRunner, title: String) {
         self.runner = runner
@@ -114,33 +112,20 @@ struct GameCanvasView: View {
                 _ = tick
                 PixelPainter.paint(ops, in: &context, fit: fit, content: content, palette: palette, pixel: pixel)
             }
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0, coordinateSpace: .local)
-                    .updating($dragging) { _, state, _ in state = true }
-                    .onChanged { value in
-                        let point = fit.logical(value.location)
-                        if touching {
-                            runner.send(.moved(point))
-                        } else {
-                            touching = true
-                            runner.send(.down(point))
-                        }
+            .overlay {
+                TouchSurface { phase, location in
+                    let point = fit.logical(location)
+                    switch phase {
+                    case .began: runner.send(.down(point))
+                    case .moved: runner.send(.moved(point))
+                    case .ended: runner.send(.up(point))
+                    case .cancelled: runner.send(.cancelled)
                     }
-                    .onEnded { value in
-                        touching = false
-                        runner.send(.up(fit.logical(value.location)))
-                    }
-            )
-            .onChange(of: dragging) { _, isDragging in
-                if !isDragging && touching {
-                    touching = false
-                    runner.send(.cancelled)
                 }
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("\(title) game")
+        .accessibilityLabel(title)
         .accessibilityAddTraits(.allowsDirectInteraction)
     }
 }

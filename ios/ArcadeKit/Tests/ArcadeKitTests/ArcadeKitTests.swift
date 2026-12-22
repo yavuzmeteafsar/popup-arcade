@@ -49,6 +49,45 @@ final class PixelTests: XCTestCase {
         XCTAssertEqual(PixelFont.grid(for: "a b").width, 15)
     }
 
+    func testAccentedGlyphsKeepBaseline() {
+        for (accented, base) in [("Ç", "C"), ("Ğ", "G"), ("İ", "I"), ("Ö", "O"), ("Ş", "S"), ("Ü", "U")] {
+            let grid = PixelFont.grid(for: accented)
+            XCTAssertEqual(grid.height, PixelFont.glyphHeight + PixelFont.accentHeight * 2, accented)
+            XCTAssertEqual(PixelFont.overhang(of: grid), PixelFont.accentHeight)
+            let middle = grid.lines[PixelFont.accentHeight..<(PixelFont.accentHeight + PixelFont.glyphHeight)]
+            XCTAssertEqual(Array(middle), PixelFont.grid(for: base).lines, accented)
+            XCTAssertEqual(grid.width, PixelFont.grid(for: base).width)
+        }
+        XCTAssertEqual(PixelFont.overhang(of: PixelFont.grid(for: "AB")), 0)
+    }
+
+    func testTurkishPixelCase() {
+        XCTAssertEqual(Language.tr.pixelCase("Hızlı iniş").uppercased(), "HIZLI İNİŞ")
+        XCTAssertEqual(Language.en.pixelCase("Settings").uppercased(), "SETTINGS")
+    }
+
+    func testPreferredLanguage() {
+        XCTAssertEqual(Language.preferred(from: ["tr-TR", "en-US"]), .tr)
+        XCTAssertEqual(Language.preferred(from: ["en-TR", "tr-TR"]), .en)
+        XCTAssertEqual(Language.preferred(from: ["trv-TW"]), .en)
+        XCTAssertEqual(Language.preferred(from: []), .en)
+    }
+
+    func testGuidesAreComplete() {
+        for info in [Hopproo.info, Polyfall.info, Flagfield.info, Noughtline.info, Laneweave.info, Pingpix.info] {
+            XCTAssertFalse(info.guide.pinnedHints.isEmpty, info.id)
+            XCTAssertEqual(Set(info.guide.hints.map(\.id)).count, info.guide.hints.count, info.id)
+            for language in Language.allCases {
+                XCTAssertFalse(info.guide.goal.text(language).isEmpty, info.id)
+                for hint in info.guide.hints {
+                    XCTAssertNotNil(Pixels.icons[hint.icon], hint.icon)
+                    XCTAssertLessThanOrEqual(hint.label.text(language).count, info.guide.hints.count > 3 ? 8 : 14)
+                    XCTAssertFalse(hint.detail.text(language).isEmpty)
+                }
+            }
+        }
+    }
+
     func testRunsCoverFilledCells() {
         let grid = PixelGrid(["#.##", "####"])
         var total = 0
@@ -57,17 +96,111 @@ final class PixelTests: XCTestCase {
     }
 
     func testRequiredIconsExist() {
-        for key in ["cabinet", "joystick", "hopproo", "polyfall", "flagfield", "noughtline", "laneweave", "pingpix", "snake", "flag", "mineSmall", "star", "heart", "coin", "sparkle"] {
+        for key in ["cabinet", "joystick", "hopproo", "polyfall", "flagfield", "noughtline", "laneweave", "pingpix", "snake", "flag", "mineSmall", "star", "heart", "coin", "sparkle", "soundOn", "soundOff"] {
             XCTAssertNotNil(Pixels.icons[key], key)
         }
     }
 
     func testMessagesFitEveryCanvas() {
-        let longest = ["New high score!", "Tap to restart", "Tap to resume", "Tap to start"]
-            .map { PixelFont.width(of: $0, scale: 2) }
-            .max() ?? 0
-        XCTAssertLessThanOrEqual(longest + 32, 300)
-        XCTAssertGreaterThan(300 - 6 - PixelFont.width(of: "Tap to retry", scale: 2), 140)
+        for language in Language.allCases {
+            let words = GameText(language)
+            for line in words.messageLines {
+                XCTAssertLessThanOrEqual(PixelFont.width(of: line, scale: 2) + 32, 300, line)
+            }
+            for title in words.messageTitles {
+                XCTAssertLessThanOrEqual(PixelFont.width(of: title, scale: 3) + 32, 300, title)
+            }
+        }
+    }
+
+    func testLabelsFitTheirBoxes() {
+        for language in Language.allCases {
+            let words = GameText(language)
+            func width(_ text: String) -> Double { PixelFont.width(of: text, scale: 2) }
+            for tab in Noughtline.tabs(language) {
+                XCTAssertLessThanOrEqual(width(tab.label) + 6, tab.w, tab.label)
+            }
+            for tab in Flagfield.tabs(language) {
+                let label = language.pixelCase(Flagfield.modes[tab.mode]!.label.text(language))
+                XCTAssertLessThanOrEqual(width(label) + 6, tab.w, label)
+            }
+            let flagTabs = Flagfield.tabs(language).map { $0.x + $0.w }.max() ?? 0
+            for text in [words.tapToRetry, words.newBest, words.cleared] {
+                XCTAssertLessThanOrEqual(flagTabs + 8 + width(text), 294, text)
+            }
+            for text in [words.hold, words.next, words.level, words.lines] {
+                XCTAssertLessThanOrEqual(width(text), 100, text)
+            }
+            for text in [words.streakOver, words.youWin, words.yourTurn] {
+                XCTAssertLessThanOrEqual(width("\(words.streak) 999") + width(text) + 12, 256, text)
+            }
+            XCTAssertLessThanOrEqual(width("X 99  O 99") + max(width(words.wins("O")), width(words.toPlay("O"))) + 12, 256)
+            XCTAssertLessThanOrEqual(width("\(words.round) 99") + width("+5 \(words.winPoints) +3 \(words.drawPoints)") + 12, 268)
+        }
+    }
+
+    func testTabsStayInsideTheCanvasWithoutOverlap() {
+        for language in Language.allCases {
+            let rows = [Noughtline.tabs(language).map { ($0.x, $0.w) }, Flagfield.tabs(language).map { ($0.x, $0.w) }]
+            for row in rows {
+                for (left, right) in zip(row, row.dropFirst()) {
+                    XCTAssertEqual(left.0 + left.1 + 6, right.0)
+                }
+                XCTAssertLessThanOrEqual(row.last!.0 + row.last!.1, 300)
+            }
+        }
+    }
+
+    func testGameNamesStayTheSameInTurkish() {
+        XCTAssertEqual(PixelFont.grid(for: Pingpix.info.name).height, PixelFont.glyphHeight)
+        XCTAssertEqual(PixelFont.grid(for: Flagfield.info.name).height, PixelFont.glyphHeight)
+    }
+
+}
+
+final class SoundTests: XCTestCase {
+    func testQueueKeepsOneCuePerSoundAndDrains() {
+        let queue = FeedbackQueue()
+        queue.play(.move)
+        queue.play(.move)
+        queue.finish(record: false, after: 0.2)
+        XCTAssertEqual(queue.drainSounds(), [SoundCue(.move), SoundCue(.over, delay: 0.2)])
+        XCTAssertTrue(queue.drainSounds().isEmpty)
+    }
+
+    func testRecordReplacesGameOverSound() {
+        let queue = FeedbackQueue()
+        queue.finish(record: true)
+        XCTAssertEqual(queue.drainSounds().map(\.sound), [.badge, .sparkle])
+    }
+
+    func testHardDropPlaysDrop() {
+        let game = Polyfall(scores: MemoryScores(info: Polyfall.info), rng: GameRandom(seed: 7))
+        game.handle(.down(PixelPoint(150, 200)), now: 0)
+        game.handle(.up(PixelPoint(150, 200)), now: 0.01)
+        XCTAssertTrue(game.drainSounds().isEmpty)
+        game.handle(.down(PixelPoint(150, 100)), now: 1)
+        game.handle(.moved(PixelPoint(150, 130)), now: 1.03)
+        game.handle(.moved(PixelPoint(150, 200)), now: 1.08)
+        game.handle(.up(PixelPoint(150, 200)), now: 1.09)
+        XCTAssertEqual(game.drainSounds().map(\.sound), [.drop])
+    }
+
+    func testFlagfieldFlagAndReveal() {
+        let game = Flagfield(scores: MemoryScores(info: Flagfield.info), rng: GameRandom(seed: 5))
+        game.newGame("easy")
+        game.toggleFlag(0)
+        XCTAssertEqual(game.drainSounds().map(\.sound), [.flag])
+        game.open(40, now: 1)
+        let sounds = game.drainSounds().map(\.sound)
+        XCTAssertTrue(sounds == [.reveal] || sounds.contains(.win))
+    }
+
+    func testEverySoundHasAudibleGain() {
+        for sound in Sound.allCases {
+            XCTAssertGreaterThan(sound.gain, 0.1)
+            XCTAssertLessThanOrEqual(sound.gain, 0.7)
+        }
     }
 }
 
@@ -93,6 +226,107 @@ final class PolyfallTests: XCTestCase {
         game.handle(.moved(PixelPoint(150, 230)), now: 2.05)
         game.handle(.up(PixelPoint(150, 240)), now: 2.06)
         XCTAssertGreaterThan(scores.current, 0)
+    }
+
+    private func runningPolyfall() -> Polyfall {
+        let game = Polyfall(scores: MemoryScores(info: Polyfall.info), rng: GameRandom(seed: 7))
+        game.handle(.down(PixelPoint(150, 200)), now: 0)
+        game.handle(.up(PixelPoint(150, 200)), now: 0.01)
+        return game
+    }
+
+    private func settledCells(_ game: Polyfall) -> Int {
+        game.board.joined().filter { $0 != nil }.count
+    }
+
+    func testPullHoldAndReleaseDoesNotHardDrop() {
+        let game = runningPolyfall()
+        game.handle(.down(PixelPoint(150, 100)), now: 1)
+        game.handle(.moved(PixelPoint(150, 130)), now: 1.02)
+        game.handle(.moved(PixelPoint(150, 200)), now: 1.05)
+        game.handle(.up(PixelPoint(150, 200)), now: 1.2)
+        XCTAssertEqual(settledCells(game), 0)
+    }
+
+    func testShortSlipDoesNotHardDrop() {
+        let game = runningPolyfall()
+        game.handle(.down(PixelPoint(150, 100)), now: 1)
+        game.handle(.moved(PixelPoint(150, 120)), now: 1.02)
+        game.handle(.moved(PixelPoint(150, 145)), now: 1.04)
+        game.handle(.up(PixelPoint(150, 145)), now: 1.05)
+        XCTAssertEqual(settledCells(game), 0)
+    }
+
+    func testLongDragReleasedWhileMovingDoesNotHardDrop() {
+        let game = runningPolyfall()
+        game.handle(.down(PixelPoint(150, 100)), now: 1)
+        game.handle(.moved(PixelPoint(150, 120)), now: 1.2)
+        game.handle(.moved(PixelPoint(150, 160)), now: 1.38)
+        game.handle(.moved(PixelPoint(150, 220)), now: 1.4)
+        game.handle(.up(PixelPoint(150, 220)), now: 1.41)
+        XCTAssertEqual(settledCells(game), 0)
+    }
+
+    func testClearFlickHardDrops() {
+        let game = runningPolyfall()
+        game.handle(.down(PixelPoint(150, 100)), now: 1)
+        game.handle(.moved(PixelPoint(150, 130)), now: 1.03)
+        game.handle(.moved(PixelPoint(150, 200)), now: 1.08)
+        game.handle(.up(PixelPoint(150, 200)), now: 1.09)
+        XCTAssertGreaterThan(settledCells(game), 0)
+    }
+
+    func testFullFrameRateOnlyWhilePlaying() {
+        let game = Polyfall(scores: MemoryScores(info: Polyfall.info), rng: GameRandom(seed: 7))
+        XCTAssertFalse(game.needsFullFrameRate)
+        game.handle(.down(PixelPoint(150, 200)), now: 0)
+        game.handle(.up(PixelPoint(150, 200)), now: 0.01)
+        XCTAssertTrue(game.needsFullFrameRate)
+        game.handle(.button("pause"), now: 0.1)
+        XCTAssertFalse(game.needsFullFrameRate)
+        let board = Flagfield(scores: MemoryScores(info: Flagfield.info), rng: GameRandom(seed: 5))
+        board.open(40, now: 0)
+        XCTAssertFalse(board.needsFullFrameRate)
+    }
+
+    func testSoftDropStartsWithoutJumping() throws {
+        let game = runningPolyfall()
+        for i in 0..<15 { game.tick(dt: 0.05, now: Double(i) * 0.05) }
+        let before = try XCTUnwrap(game.current).y
+        game.handle(.down(PixelPoint(150, 100)), now: 1)
+        game.handle(.moved(PixelPoint(150, 130)), now: 1.05)
+        game.tick(dt: 0.016, now: 1.06)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(game.current).y - before, 1)
+    }
+
+    func testTouchEndsWhenPieceLocks() throws {
+        let game = runningPolyfall()
+        game.handle(.down(PixelPoint(150, 100)), now: 1)
+        game.handle(.moved(PixelPoint(150, 130)), now: 1.05)
+        var now = 1.05
+        while settledCells(game) == 0 && now < 6 {
+            now += 0.016
+            game.tick(dt: 0.016, now: now)
+        }
+        let settled = settledCells(game)
+        XCTAssertGreaterThan(settled, 0)
+        let y = try XCTUnwrap(game.current).y
+        for _ in 0..<20 {
+            now += 0.016
+            game.tick(dt: 0.016, now: now)
+        }
+        XCTAssertEqual(try XCTUnwrap(game.current).y, y)
+        game.handle(.moved(PixelPoint(150, 250)), now: now + 0.02)
+        game.handle(.up(PixelPoint(150, 250)), now: now + 0.03)
+        XCTAssertEqual(settledCells(game), settled)
+    }
+
+    func testSoftDropIsAlwaysFasterThanGravity() {
+        XCTAssertEqual(Polyfall.dropInterval(level: 1, softDrop: true), 0.07, accuracy: 0.0001)
+        for level in 1...20 {
+            let normal = Polyfall.dropInterval(level: level, softDrop: false)
+            XCTAssertLessThanOrEqual(Polyfall.dropInterval(level: level, softDrop: true), normal / 2)
+        }
     }
 
     func testDragMovesPieceByCells() {
@@ -130,6 +364,21 @@ final class FlagfieldTests: XCTestCase {
         }
     }
 
+    func testTimerStopsWhileSuspended() {
+        let game = Flagfield(scores: MemoryScores(info: Flagfield.info), rng: GameRandom(seed: 5))
+        game.newGame("easy")
+        game.open(40, now: 10)
+        XCTAssertEqual(game.phase, .playing)
+        game.tick(dt: 0.016, now: 12)
+        XCTAssertEqual(game.tenths, 20)
+        game.suspend(now: 12)
+        game.suspend(now: 20)
+        game.tick(dt: 0, now: 42)
+        XCTAssertEqual(game.tenths, 20)
+        game.tick(dt: 0.016, now: 43)
+        XCTAssertEqual(game.tenths, 30)
+    }
+
     func testWinningRecordsLowerTimeAsBetter() {
         let scores = MemoryScores(info: Flagfield.info)
         let game = Flagfield(scores: scores, rng: GameRandom(seed: 5))
@@ -141,6 +390,28 @@ final class FlagfieldTests: XCTestCase {
         XCTAssertEqual(game.phase, .won)
         XCTAssertEqual(scores.highs["flagfield:easy"], 125)
         XCTAssertEqual(Flagfield.info.format(125), "12.5s")
+    }
+
+    func testLongPressSurvivesSmallDrift() {
+        let game = Flagfield(scores: MemoryScores(info: Flagfield.info), rng: GameRandom(seed: 9))
+        game.newGame("hard")
+        let point = PixelPoint(Flagfield.boardX + 17, Flagfield.boardY + 9)
+        game.handle(.down(point), now: 0)
+        game.handle(.moved(PixelPoint(point.x + 6, point.y + 4)), now: 0.1)
+        game.tick(dt: 0.4, now: 0.4)
+        XCTAssertTrue(game.flagged[0])
+    }
+
+    func testMovingAwayCancelsThePress() {
+        let game = Flagfield(scores: MemoryScores(info: Flagfield.info), rng: GameRandom(seed: 9))
+        game.newGame("easy")
+        let point = PixelPoint(Flagfield.boardX + 40, Flagfield.boardY + 40)
+        game.handle(.down(point), now: 0)
+        game.handle(.moved(PixelPoint(point.x + 30, point.y)), now: 0.1)
+        game.tick(dt: 0.4, now: 0.4)
+        game.handle(.up(point), now: 0.5)
+        XCTAssertFalse(game.flagged.contains(true))
+        XCTAssertEqual(game.phase, .ready)
     }
 
     func testLongPressFlags() {

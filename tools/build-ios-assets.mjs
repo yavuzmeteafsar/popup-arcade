@@ -8,23 +8,27 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const swiftOut = join(root, 'ios', 'ArcadeKit', 'Sources', 'ArcadeKit', 'Generated');
 const iconOut = join(root, 'ios', 'PopupArcade', 'Assets.xcassets', 'AppIcon.appiconset');
 
-const FONT_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -+!:.';
+const FONT_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -+!:.?';
+const ACCENTED_CHARS = 'ÇĞİÖŞÜ';
 
 const swiftString = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 const swiftGrid = (grid, indent) =>
   `PixelGrid([\n${grid.map((r) => `${indent}    ${swiftString(r)},`).join('\n')}\n${indent}])`;
 
 function buildSwift() {
-  const font = [...FONT_CHARS]
-    .map((ch) => `        ${swiftString(ch)}: ${swiftGrid(textGrid(ch), '        ')},`)
-    .join('\n');
+  const glyphs = (chars) =>
+    [...chars].map((ch) => `        ${swiftString(ch)}: ${swiftGrid(textGrid(ch), '        ')},`).join('\n');
   const icons = Object.keys(ICONS)
     .sort()
     .map((key) => `        ${swiftString(key)}: ${swiftGrid(ICONS[key], '        ')},`)
     .join('\n');
   return `public enum Pixels {
     public static let font: [Character: PixelGrid] = [
-${font}
+${glyphs(FONT_CHARS)}
+    ]
+
+    public static let accented: [Character: PixelGrid] = [
+${glyphs(ACCENTED_CHARS)}
     ]
 
     public static let icons: [String: PixelGrid] = [
