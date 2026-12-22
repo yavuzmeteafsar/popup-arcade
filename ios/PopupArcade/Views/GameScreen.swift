@@ -212,6 +212,7 @@ struct GameScreen: View {
                         }
                         .buttonStyle(PixelButtonStyle(isOn: button.isOn))
                         .accessibilityLabel(button.label)
+                        .id(button.label)
                         .accessibilityAddTraits(button.isOn ? .isSelected : [])
                     }
                 }
