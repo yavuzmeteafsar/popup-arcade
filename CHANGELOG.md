@@ -16,7 +16,7 @@ Sounds, settings and Turkish. The version number now matches the Chrome extensio
 - Flagfield: touches register faster, holding to flag allows small finger movement, and the timer stops while the game is paused.
 - Less work per frame in every game, and a lower frame rate when nothing is moving.
 
-## Chrome 1.2.0 — unreleased
+## Chrome 1.2.0 — 2026-12-23
 
 Settings, Turkish and clearer controls.
 
