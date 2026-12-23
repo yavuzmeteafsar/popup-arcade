@@ -12,7 +12,7 @@
 
 <p align="center">
   <img alt="Chrome extension 1.2.0" src="https://img.shields.io/badge/chrome-1.2.0-111111">
-  <img alt="iOS app 1.0.0" src="https://img.shields.io/badge/iOS-1.0.0-111111">
+  <img alt="iOS app 1.2.0" src="https://img.shields.io/badge/iOS-1.2.0-111111">
   <img alt="License" src="https://img.shields.io/badge/license-source--available-111111">
 </p>
 
@@ -71,7 +71,7 @@ Click the joystick icon in the toolbar and pick a game in the popup. Theme and l
 
 ## iPhone and iPad
 
-The same six games, rebuilt natively in SwiftUI with touch controls and haptic feedback. On iPad the app supports resizable windows.
+The same six games, rebuilt natively in SwiftUI with touch controls, sound effects and haptic feedback. Theme, language, sound and haptics are in the settings, and a speaker button on the menu turns the sound on or off. On iPad the app supports resizable windows.
 
 <p align="center">
   <img src="docs/screenshots/ios/iphone-menu.png" alt="Popup Arcade menu on iPhone" width="30%">
@@ -97,7 +97,9 @@ The same six games, rebuilt natively in SwiftUI with touch controls and haptic f
 ## Features
 
 - Black and white pixel-art style, in light and dark mode
-- English and Turkish in the Chrome extension, with a "How to play" card and key hints for every game
+- English and Turkish, with a "How to play" card and picture hints for the controls in every game
+- Theme and language settings
+- Sound effects on iPhone and iPad, which follow the silent switch and play along with your own music
 - Free, with no ads, no accounts and no in-app purchases
 - High scores stay on your device and are never sent anywhere
 - No network requests and no tracking, so everything works offline ([privacy policy](PRIVACY.md))

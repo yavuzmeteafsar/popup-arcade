@@ -1,6 +1,6 @@
 # Changelog
 
-## iOS 1.2.0 — unreleased
+## iOS 1.2.0 — 2026-12-23
 
 Sounds, settings and Turkish. The version number now matches the Chrome extension.
 
